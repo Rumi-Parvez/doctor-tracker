@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { toast } from "sonner";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, HeartPulse, Sparkles, Stethoscope } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { FcGoogle } from "react-icons/fc";
+import { toast } from "sonner";
+import { z } from "zod";
+
+import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
-import { useAuth } from "@/components/auth-provider";
 import { authClient } from "@/lib/auth-client";
 import { roleHome } from "@/lib/utils";
 
@@ -92,9 +94,7 @@ export default function LoginPage() {
         <div className="flex flex-1 items-center justify-center px-6 py-8 sm:px-10">
           <div className="w-full max-w-[420px] animate-fade-up">
             <div className="mb-7">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_12px_28px_-14px_rgba(15,118,110,0.9)]">
-                <Stethoscope className="h-6 w-6" />
-              </div>
+              
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Welcome back</h1>
               <p className="mt-1.5 text-sm text-slate-500">Sign in to your care workspace to continue.</p>
             </div>
@@ -158,30 +158,11 @@ export default function LoginPage() {
               loading={googleLoading}
               onClick={signInWithGoogle}
             >
-              <span className="mr-2 font-bold text-base">G</span> Sign in with Google
+              <span className="mr-2 font-bold text-base"><FcGoogle />
+</span> Sign in with Google
             </Button>
 
-            <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50/50 p-3.5">
-              <p className="text-[11px] font-semibold tracking-wide text-teal-900 uppercase">Demo accounts (click to fill)</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {[
-                  { label: "Admin", email: "admin@doctortracker.com", pass: "Admin@123" },
-                  { label: "Doctor", email: "sarah.ahmed@doctortracker.com", pass: "Doctor@123" },
-                  { label: "Patient", email: "patient1@doctortracker.com", pass: "Patient@123" },
-                ].map((demo) => (
-                  <button
-                    key={demo.label}
-                    type="button"
-                    onClick={() => fillDemo(demo.email, demo.pass)}
-                    className="rounded-xl border border-teal-200/80 bg-white px-2.5 py-2 text-left transition hover:border-teal-400 hover:bg-teal-50"
-                  >
-                    <span className="block text-xs font-semibold text-teal-800">{demo.label}</span>
-                    <span className="block truncate text-[10px] text-slate-400">{demo.email.split("@")[0]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
+           
             <p className="mt-7 text-center text-sm text-slate-500">
               Don&apos;t have an account?{" "}
               <Link href="/register" className="font-semibold text-teal-700 transition hover:text-teal-900">
@@ -203,14 +184,7 @@ export default function LoginPage() {
         <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
 
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-teal-50 uppercase backdrop-blur">
-              Trusted care workspace
-            </span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-lime-300 text-teal-950">
-              <Sparkles className="h-3 w-3" />
-            </span>
-          </div>
+          
 
           <div className="max-w-md">
             <h2 className="text-[38px] font-semibold leading-[1.08] tracking-tight text-white xl:text-[44px]">
@@ -269,17 +243,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="absolute -top-6 -right-3 rounded-xl border border-white/30 bg-white p-3 shadow-xl">
-              <p className="text-[9px] font-semibold tracking-wide text-slate-400 uppercase">Care update</p>
-              <p className="mt-0.5 text-[11px] font-semibold text-slate-800">Follow-up required</p>
-              <div className="mt-1.5 flex -space-x-1.5">
-                {[47, 12, 32].map((img) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={img} src={`https://i.pravatar.cc/60?img=${img}`} alt="" className="h-5 w-5 rounded-full border border-white object-cover" />
-                ))}
-                <span className="flex h-5 w-5 items-center justify-center rounded-full border border-white bg-teal-600 text-[8px] font-semibold text-white">+6</span>
-              </div>
-            </div>
+            
           </div>
         </div>
       </div>

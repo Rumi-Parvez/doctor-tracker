@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { toast } from "sonner";
 import { ArrowRight, BadgeCheck, BookOpen, Eye, EyeOff, HeartPulse, ShieldCheck, Sparkles, Stethoscope, UserRound } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { FcGoogle } from "react-icons/fc";
+import { toast } from "sonner";
+import { z } from "zod";
+
+import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
-import { useAuth } from "@/components/auth-provider";
 import { authClient } from "@/lib/auth-client";
 import { roleHome } from "@/lib/utils";
 
@@ -101,9 +103,7 @@ export default function RegisterPage() {
         <div className="flex flex-1 items-center justify-center px-6 py-8 sm:px-10">
           <div className="w-full max-w-[440px] animate-fade-up">
             <div className="mb-7">
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white shadow-[0_12px_28px_-14px_rgba(15,118,110,0.9)]">
-                <UserRound className="h-6 w-6" />
-              </div>
+              
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Create your account</h1>
               <p className="mt-1.5 text-sm text-slate-500">Create an account to connect with your care team.</p>
             </div>
@@ -196,7 +196,7 @@ export default function RegisterPage() {
               loading={googleLoading}
               onClick={signUpWithGoogle}
             >
-              <span className="mr-2 font-bold text-base">G</span> Sign up with Google
+              <span className="mr-2 font-bold text-base"><FcGoogle /></span> Sign up with Google
             </Button>
 
             <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
@@ -224,14 +224,7 @@ export default function RegisterPage() {
         <div className="absolute right-0 -bottom-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
 
         <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.16em] text-teal-50 uppercase backdrop-blur">
-              Patient workspace
-            </span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-lime-300 text-teal-950">
-              <Sparkles className="h-3 w-3" />
-            </span>
-          </div>
+          
 
           <div className="max-w-md">
             <h2 className="text-[38px] font-semibold leading-[1.08] tracking-tight text-white xl:text-[44px]">
