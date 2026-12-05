@@ -66,7 +66,7 @@ export default function ArticleDetailPage() {
         ) : (
           <>
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px]">
-              <article className="card-surface overflow-hidden">
+              <article className="card-surface min-w-0 overflow-hidden">
                 <div className="relative h-56 overflow-hidden sm:h-72">
                   {article.coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -116,7 +116,7 @@ export default function ArticleDetailPage() {
 
                   <div className="mt-5 space-y-4">
                     {paragraphs.map((paragraph, index) => (
-                      <p key={index} className="text-sm leading-[1.85] text-slate-600">
+                      <p key={index} className="break-words text-sm leading-[1.85] text-slate-600">
                         {paragraph}
                       </p>
                     ))}
@@ -139,7 +139,7 @@ export default function ArticleDetailPage() {
                 </div>
               </article>
 
-              <aside className="space-y-4">
+              <aside className="min-w-0 space-y-4">
                 <Card className="p-5">
                   <h3 className="text-sm font-semibold text-slate-900">About the author</h3>
                   <div className="mt-3 flex items-center gap-3">

@@ -124,7 +124,7 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <Field label="I am signing up as" error={errors.role?.message} required>
                 <input type="hidden" {...register("role")} />
-                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account role">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3" role="radiogroup" aria-label="Account role">
                   {roleOptions.map((option) => {
                     const selected = signupRole === option.value;
                     return (

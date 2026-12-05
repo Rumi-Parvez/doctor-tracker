@@ -429,7 +429,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   const recentNotifications = notificationsQuery.data?.data || [];
 
   return (
-    <div className="min-h-screen bg-[#f4f9f8]">
+    <div className="min-h-screen overflow-x-clip bg-[#f4f9f8]">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] border-r border-slate-200/80 bg-white lg:block">
         <SidebarContent role={role} />
       </aside>
@@ -442,7 +442,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm"
             onClick={() => setMobileOpenPath(null)}
           />
-          <aside className="absolute inset-y-0 left-0 w-[280px] bg-white shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-white shadow-2xl">
             <button
               type="button"
               onClick={() => setMobileOpenPath(null)}
@@ -456,8 +456,8 @@ export function DashboardShell({ role, children }: { role: Role; children: React
         </div>
       ) : null}
 
-      <div className="lg:pl-[264px]">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-xl sm:px-6">
+      <div className="min-w-0 lg:pl-[264px]">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -484,10 +484,10 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-teal-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-teal-700 sm:px-3"
             >
               <Home className="h-3.5 w-3.5" />
               <span>Home</span>
@@ -508,7 +508,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                 ) : null}
               </button>
               {notificationsOpen ? (
-                <div className="absolute top-[calc(100%+8px)] right-0 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-up">
+                <div className="absolute top-[calc(100%+8px)] -right-12 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-up sm:right-0">
                   <div className="flex items-center justify-between border-b border-slate-100 px-3.5 py-2.5">
                     <span className="text-xs font-semibold text-slate-800">Recent activity</span>
                     {role === "admin" ? (
@@ -545,7 +545,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                 <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
               </button>
               {menuOpen ? (
-                <div className="absolute top-[calc(100%+8px)] right-0 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-up">
+                <div className="absolute top-[calc(100%+8px)] right-0 w-[min(15rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl animate-fade-up">
                   <div className="border-b border-slate-100 p-3">
                     <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
@@ -574,7 +574,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</main>
       </div>
 
       <QuickSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} role={role} userId={user._id} />

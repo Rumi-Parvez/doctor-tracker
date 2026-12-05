@@ -107,7 +107,7 @@ export default function DoctorPatientDetailPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardContent>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -181,7 +181,7 @@ export default function DoctorPatientDetailPage() {
           </Card>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <div>

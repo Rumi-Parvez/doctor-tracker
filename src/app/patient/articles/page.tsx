@@ -51,7 +51,7 @@ export default function PatientArticlesPage() {
         actions={<Link href="/patient/following" className={buttonClasses("outline", "md")}><Heart /> Manage following</Link>}
       />
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="mb-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
         <Tabs
           value={tab}
           onChange={(value) => { setTab(value); setPage(1); }}

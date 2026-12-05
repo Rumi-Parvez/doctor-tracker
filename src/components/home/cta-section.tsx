@@ -4,10 +4,10 @@ import { buttonClasses } from "@/components/ui-kit";
 
 export function CtaSection() {
   return (
-    <section className="page-shell py-12 lg:py-16">
-      <div className="rounded-[2rem] bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 px-6 py-12 text-center text-white sm:px-12 sm:py-14">
+    <section className="page-shell py-10 lg:py-16">
+      <div className="rounded-3xl bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-700 px-5 py-10 text-center text-white sm:rounded-[2rem] sm:px-12 sm:py-14">
         <div className="mx-auto max-w-xl">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-[36px]">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-[36px]">
             Care that stays connected, from first visit to follow-up.
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-teal-50/85">

@@ -55,7 +55,7 @@ export default function AdminActivitiesPage() {
         icon={ScrollText}
       />
 
-      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
+      <div className="mb-4 flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs
           value={actorRole}
           onChange={(value) => { setActorRole(value); setPage(1); }}

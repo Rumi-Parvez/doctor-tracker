@@ -60,21 +60,24 @@ export default function PatientFollowingPage() {
       ) : doctors.length ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {doctors.map((doctor) => (
-            <Card key={doctor._id} className="flex items-center gap-3 p-4">
-              <Avatar src={doctor.avatar} name={doctor.fullName} size={52} ring />
-              <div className="min-w-0 flex-1">
-                <Link href={`/doctors/${doctor._id}`} className="truncate text-sm font-semibold text-slate-800 hover:text-teal-700">
-                  {doctor.fullName}
-                </Link>
-                <p className="truncate text-[11px] font-medium text-teal-700">{doctor.doctorProfile?.specialization}</p>
-                <p className="truncate text-[10px] text-slate-400">
-                  {doctor.doctorProfile?.hospital || "Independent practice"}
-                  {doctor.followedAt ? ` · following since ${formatDate(doctor.followedAt)}` : ""}
-                </p>
+            <Card key={doctor._id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar src={doctor.avatar} name={doctor.fullName} size={52} ring />
+                <div className="min-w-0 flex-1">
+                  <Link href={`/doctors/${doctor._id}`} className="block truncate text-sm font-semibold text-slate-800 hover:text-teal-700">
+                    {doctor.fullName}
+                  </Link>
+                  <p className="truncate text-[11px] font-medium text-teal-700">{doctor.doctorProfile?.specialization}</p>
+                  <p className="truncate text-[10px] text-slate-400">
+                    {doctor.doctorProfile?.hospital || "Independent practice"}
+                    {doctor.followedAt ? ` · following since ${formatDate(doctor.followedAt)}` : ""}
+                  </p>
+                </div>
               </div>
               <Button
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 onClick={() => unfollowMutation.mutate(doctor._id)}
                 loading={unfollowMutation.isPending && unfollowMutation.variables === doctor._id}
               >

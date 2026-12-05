@@ -35,7 +35,7 @@ export function ServicesSection({ spotlightDoctor }: { spotlightDoctor?: Doctor 
       </div>
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="relative min-h-[290px] overflow-hidden rounded-3xl bg-[#eef6f8]">
+        <div className="relative min-h-[260px] min-w-0 overflow-hidden rounded-3xl bg-[#eef6f8] sm:min-h-[290px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=1000&q=85"
@@ -45,7 +45,7 @@ export function ServicesSection({ spotlightDoctor }: { spotlightDoctor?: Doctor 
          
         </div>
 
-        <div className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-[#f6f9fb] p-7 sm:p-9">
+        <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-slate-200/80 bg-[#f6f9fb] p-6 sm:p-9">
           <div>
             <p className="text-xs font-semibold tracking-wide text-teal-700 uppercase">Care continuity</p>
             <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">

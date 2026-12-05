@@ -100,7 +100,7 @@ export default function AdminArticlesPage() {
         icon={BookOpen}
       />
 
-      <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
+      <div className="mb-4 flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs
           value={status}
           onChange={(value) => { setStatus(value); setPage(1); }}

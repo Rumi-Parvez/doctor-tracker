@@ -150,7 +150,7 @@ export default function AdminDoctorDetailPage() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card className="p-5">
             <p className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Snapshot</p>
             <div className="mt-3 space-y-3">

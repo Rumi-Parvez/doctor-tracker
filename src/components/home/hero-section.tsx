@@ -16,11 +16,11 @@ export function HeroSection({
   articleCount: number;
 }) {
   return (
-    <section className="page-shell pt-6 pb-12">
-      <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#eef6f8] via-[#f2f9f8] to-[#e7f3f2] px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
-            <h1 className="max-w-xl text-[38px] font-semibold leading-[1.08] tracking-tight text-slate-900 sm:text-[48px] lg:text-[54px]">
+    <section className="page-shell pt-4 pb-10 sm:pt-6 sm:pb-12">
+      <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#eef6f8] via-[#f2f9f8] to-[#e7f3f2] px-5 py-8 sm:rounded-[2rem] sm:px-10 sm:py-10 lg:px-14 lg:py-14">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+          <div className="min-w-0">
+            <h1 className="max-w-xl text-[32px] font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-[48px] lg:text-[54px]">
               Connected Care, Guiding Every Patient.
             </h1>
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-slate-600">
@@ -58,20 +58,20 @@ export function HeroSection({
               <p className="text-xs font-medium text-slate-600">Trusted by patients, doctors, and care teams</p>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-10 border-t border-slate-200/70 pt-6">
+            <div className="mt-7 flex flex-wrap gap-6 border-t border-slate-200/70 pt-6 sm:mt-8 sm:gap-10">
               <div>
-                <p className="text-3xl font-semibold tracking-tight text-slate-900">{doctorCount || 8}+</p>
+                <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{doctorCount || 8}+</p>
                 <p className="mt-0.5 text-xs text-slate-500">Verified Specialists</p>
               </div>
               <div>
-                <p className="text-3xl font-semibold tracking-tight text-slate-900">{articleCount || 12}+</p>
+                <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{articleCount || 12}+</p>
                 <p className="mt-0.5 text-xs text-slate-500">Reviewed Health Guides</p>
               </div>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[480px]">
-            <div className="relative h-[380px] overflow-hidden rounded-[1.75rem] bg-white shadow-sm sm:h-[440px]">
+          <div className="relative mx-auto w-full min-w-0 max-w-[480px]">
+            <div className="relative h-[300px] overflow-hidden rounded-2xl bg-white shadow-sm sm:h-[420px] sm:rounded-[1.75rem] lg:h-[440px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1000&q=85"

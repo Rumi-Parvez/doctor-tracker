@@ -81,7 +81,7 @@ function AccountSettingsForm({ role, user }: { role: Role; user: User }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader>
             <div>
@@ -186,7 +186,7 @@ function AccountSettingsForm({ role, user }: { role: Role; user: User }) {
         </Card>
       </div>
 
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <Card className="p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <UserRound className="h-4 w-4 text-teal-600" /> Account

@@ -86,7 +86,7 @@ export default function DoctorDetailPage() {
         ) : (
           <>
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
-              <div className="space-y-5">
+              <div className="min-w-0 space-y-5">
                 <Card className="relative overflow-hidden">
                   <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-400" />
                   <div className="dot-grid absolute inset-x-0 top-0 h-24 opacity-20" />
@@ -108,17 +108,17 @@ export default function DoctorDetailPage() {
                       </div>
                     </div>
 
-                    <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-100 pt-5">
-                      <div className="rounded-xl bg-teal-50/60 p-3 text-center">
-                        <p className="text-xl font-semibold text-slate-900">{doctor.stats?.patientCount ?? doctor.patientCount ?? 0}</p>
+                    <div className="mt-6 grid grid-cols-3 gap-2 border-t border-slate-100 pt-5 sm:gap-3">
+                      <div className="rounded-xl bg-teal-50/60 p-2 text-center sm:p-3">
+                        <p className="text-lg font-semibold text-slate-900 sm:text-xl">{doctor.stats?.patientCount ?? doctor.patientCount ?? 0}</p>
                         <p className="text-[10px] text-slate-500">Assigned patients</p>
                       </div>
-                      <div className="rounded-xl bg-lime-50/70 p-3 text-center">
-                        <p className="text-xl font-semibold text-slate-900">{doctor.stats?.followerCount ?? doctor.followerCount ?? 0}</p>
+                      <div className="rounded-xl bg-lime-50/70 p-2 text-center sm:p-3">
+                        <p className="text-lg font-semibold text-slate-900 sm:text-xl">{doctor.stats?.followerCount ?? doctor.followerCount ?? 0}</p>
                         <p className="text-[10px] text-slate-500">Followers</p>
                       </div>
-                      <div className="rounded-xl bg-sky-50/70 p-3 text-center">
-                        <p className="text-xl font-semibold text-slate-900">{doctor.stats?.publishedArticles ?? 0}</p>
+                      <div className="rounded-xl bg-sky-50/70 p-2 text-center sm:p-3">
+                        <p className="text-lg font-semibold text-slate-900 sm:text-xl">{doctor.stats?.publishedArticles ?? 0}</p>
                         <p className="text-[10px] text-slate-500">Published articles</p>
                       </div>
                     </div>
@@ -181,7 +181,7 @@ export default function DoctorDetailPage() {
                 </div>
               </div>
 
-              <aside className="space-y-4">
+              <aside className="min-w-0 space-y-4">
                 <Card className="overflow-hidden">
                   <div className="green-gradient p-5 text-white">
                     <p className="text-[10px] font-semibold tracking-[0.16em] text-teal-100/70 uppercase">Care connection</p>

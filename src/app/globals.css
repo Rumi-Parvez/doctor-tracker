@@ -89,9 +89,11 @@
   }
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    overflow-x: clip;
     font-feature-settings: "ss01" on, "cv01" on;
   }
   ::selection {
