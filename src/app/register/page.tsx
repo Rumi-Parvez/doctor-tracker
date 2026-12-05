@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, BadgeCheck, BookOpen, Eye, EyeOff, HeartPulse, ShieldCheck, Sparkles, Stethoscope, UserRound } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
 import { authClient } from "@/lib/auth-client";
-import { roleHome } from "@/lib/utils";
+import { cn, roleHome } from "@/lib/utils";
 
 const registerSchema = z
   .object({
@@ -32,6 +32,19 @@ const registerSchema = z
 
 type RegisterValues = z.infer<typeof registerSchema>;
 
+const roleOptions = [
+  {
+    value: "patient" as const,
+    title: "Patient",
+    description: "Follow doctors, view care status, and read health guides.",
+  },
+  {
+    value: "doctor" as const,
+    title: "Doctor",
+    description: "Manage assigned patients and publish health articles.",
+  },
+];
+
 export default function RegisterPage() {
   const { register: registerUser, user, loading } = useAuth();
   const router = useRouter();
@@ -41,6 +54,7 @@ export default function RegisterPage() {
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
@@ -101,30 +115,56 @@ export default function RegisterPage() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-6 py-8 sm:px-10">
-          <div className="w-full max-w-[440px] animate-fade-up">
-            <div className="mb-7">
-              
+          <div className="w-full max-w-[440px]">
+            <div className="mb-6">
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Create your account</h1>
-              <p className="mt-1.5 text-sm text-slate-500">Create an account to connect with your care team.</p>
-            </div>
-
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-100 bg-teal-50/60 px-3.5 py-3">
-              <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-              <p className="text-[11px] leading-relaxed text-teal-900/80">
-                Choose whether you are joining as a patient or a doctor. Administrator access is managed separately.
-              </p>
+              <p className="mt-1.5 text-sm text-slate-500">Choose your account type and enter your details.</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <Field label="I am signing up as" htmlFor="role" error={errors.role?.message} required>
-                <select
-                  id="role"
-                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
-                  {...register("role")}
-                >
-                  <option value="patient">Patient</option>
-                  <option value="doctor">Doctor</option>
-                </select>
+              <Field label="I am signing up as" error={errors.role?.message} required>
+                <input type="hidden" {...register("role")} />
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account role">
+                  {roleOptions.map((option) => {
+                    const selected = signupRole === option.value;
+                    return (
+                      <div
+                        key={option.value}
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={0}
+                        onClick={() => setValue("role", option.value, { shouldValidate: true })}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setValue("role", option.value, { shouldValidate: true });
+                          }
+                        }}
+                        className={cn(
+                          "cursor-pointer rounded-xl border p-3.5 text-left transition select-none",
+                          selected
+                            ? "border-teal-600 bg-teal-50/60 ring-2 ring-teal-600/15"
+                            : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={cn("text-sm font-semibold", selected ? "text-teal-900" : "text-slate-800")}>
+                            {option.title}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex h-4 w-4 items-center justify-center rounded-full border",
+                              selected ? "border-teal-600 bg-teal-600" : "border-slate-300 bg-white"
+                            )}
+                          >
+                            {selected ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500">{option.description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
               </Field>
 
               <Field label="Full name" htmlFor="fullName" error={errors.fullName?.message} required>
@@ -196,12 +236,9 @@ export default function RegisterPage() {
               loading={googleLoading}
               onClick={signUpWithGoogle}
             >
-              <span className="mr-2 font-bold text-base"><FcGoogle /></span> Sign up with Google
+              <span className="mr-2 font-bold text-base"><FcGoogle />
+</span> Sign up with Google
             </Button>
-
-            <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
-              By creating an account, you agree to use Doctor Tracker for your care needs. Health articles are general education, not medical advice.
-            </p>
 
             <p className="mt-6 text-center text-sm text-slate-500">
               Already have an account?{" "}
@@ -213,58 +250,40 @@ export default function RegisterPage() {
         </div>
 
         <div className="border-t border-slate-100 px-6 py-4 text-center text-[11px] text-slate-400 sm:px-10">
-          Protected by Better Auth and server-side role checks.
+          Administrator access is provisioned separately.
         </div>
       </div>
 
       <div className="relative hidden overflow-hidden lg:block">
         <div className="green-gradient absolute inset-0" />
-        <div className="dot-grid absolute inset-0 opacity-[0.12]" />
-        <div className="absolute -top-20 -left-24 h-72 w-72 rounded-full bg-lime-300/20 blur-3xl" />
-        <div className="absolute right-0 -bottom-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
-
-        <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-          
+        <div className="relative flex h-full flex-col justify-between p-12 xl:p-16">
+          <p className="text-xs font-semibold tracking-[0.14em] text-teal-100/80 uppercase">Doctor Tracker</p>
 
           <div className="max-w-md">
-            <h2 className="text-[38px] font-semibold leading-[1.08] tracking-tight text-white xl:text-[44px]">
-              Your care,
-              <br />
-              clearly connected.
+            <h2 className="text-[38px] font-semibold leading-[1.1] tracking-tight text-white xl:text-[42px]">
+              Your care, clearly connected.
             </h2>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-teal-50/85">
+            <p className="mt-4 text-sm leading-relaxed text-teal-50/85">
               See your assigned doctor, follow specialists you trust, and keep up with reviewed health education in one place.
             </p>
 
-            <div className="mt-8 space-y-4">
+            <div className="mt-8 space-y-4 border-t border-white/15 pt-6">
               {[
-                { icon: Stethoscope, title: "Find the right specialist", text: "Search by name, hospital, or specialization." },
-                { icon: HeartPulse, title: "Follow doctors you trust", text: "Build a personal feed of their published articles." },
-                { icon: BookOpen, title: "Read reviewed education", text: "Every public article passes admin moderation." },
+                { title: "Find the right specialist", text: "Search by name, hospital, or specialization." },
+                { title: "Follow doctors you trust", text: "Build a personal feed of their published articles." },
+                { title: "Read reviewed education", text: "Every public article passes admin moderation." },
               ].map((item) => (
-                <div key={item.title} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 backdrop-blur-sm">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-lime-300">
-                    <item.icon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold text-white">{item.title}</p>
-                    <p className="mt-0.5 text-[11px] text-teal-50/70">{item.text}</p>
-                  </div>
+                <div key={item.title}>
+                  <p className="text-sm font-semibold text-white">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-teal-50/75">{item.text}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-teal-700">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-white">Privacy-first by design</p>
-              <p className="mt-0.5 text-[11px] text-teal-50/70">Patients can only ever see their own private records.</p>
-            </div>
-            <BadgeCheck className="ml-auto h-5 w-5 text-lime-300" />
-          </div>
+          <p className="text-xs text-teal-100/70">
+            Privacy-first by design — patients only ever see their own private records.
+          </p>
         </div>
       </div>
     </div>

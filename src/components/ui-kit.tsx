@@ -569,7 +569,6 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
-  icon: Icon,
 }: {
   title: string;
   description?: string;
@@ -579,17 +578,10 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div className="flex items-start gap-3">
-        {Icon ? (
-          <div className="mt-0.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
-            <Icon className="h-5 w-5" />
-          </div>
-        ) : null}
-        <div>
-          {eyebrow ? <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-700">{eyebrow}</p> : null}
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
-          {description ? <p className="mt-1 max-w-2xl text-sm text-slate-500">{description}</p> : null}
-        </div>
+      <div>
+        {eyebrow ? <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-700">{eyebrow}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-sm text-slate-500">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -599,12 +591,12 @@ export function PageHeader({
 /* --------------------------------- StatCard -------------------------------- */
 
 const statTones = {
-  teal: { chip: "bg-teal-50 text-teal-700 ring-teal-100", bar: "from-teal-500 to-emerald-400" },
-  green: { chip: "bg-emerald-50 text-emerald-700 ring-emerald-100", bar: "from-emerald-500 to-lime-400" },
-  amber: { chip: "bg-amber-50 text-amber-700 ring-amber-100", bar: "from-amber-400 to-orange-400" },
-  rose: { chip: "bg-rose-50 text-rose-700 ring-rose-100", bar: "from-rose-500 to-pink-400" },
-  blue: { chip: "bg-sky-50 text-sky-700 ring-sky-100", bar: "from-sky-500 to-indigo-400" },
-  violet: { chip: "bg-violet-50 text-violet-700 ring-violet-100", bar: "from-violet-500 to-fuchsia-400" },
+  teal: { chip: "text-teal-700" },
+  green: { chip: "text-emerald-700" },
+  amber: { chip: "text-amber-700" },
+  rose: { chip: "text-rose-700" },
+  blue: { chip: "text-sky-700" },
+  violet: { chip: "text-violet-700" },
 };
 
 export function StatCard({
@@ -624,17 +616,14 @@ export function StatCard({
 }) {
   const palette = statTones[tone];
   return (
-    <div className="card-surface group relative overflow-hidden p-4 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-teal-900/5">
-      <div className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r opacity-80", palette.bar)} />
+    <div className="card-surface p-4 transition hover:shadow-md hover:shadow-slate-900/5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-slate-500">{label}</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
           {hint ? <p className="mt-1 text-[11px] text-slate-400">{hint}</p> : null}
         </div>
-        <div className={cn("flex h-9 w-9 items-center justify-center rounded-xl ring-1", palette.chip)}>
-          <Icon className="h-4 w-4" />
-        </div>
+        <Icon className={cn("h-4 w-4 shrink-0 opacity-75", palette.chip)} />
       </div>
       {trend ? (
         <p className={cn("mt-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold", trend.positive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700")}>

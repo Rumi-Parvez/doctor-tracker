@@ -6,7 +6,7 @@ import { BookOpen, Search } from "lucide-react";
 import { PublicNavbar } from "@/components/public-navbar";
 import { PublicFooter } from "@/components/public-footer";
 import { ArticleCard } from "@/components/article-card";
-import { Badge, EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
+import { EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
 import { useDebounce } from "@/hooks/use-debounce";
 import { apiFetch } from "@/lib/api";
 import type { Article, Category } from "@/types";
@@ -44,14 +44,11 @@ export default function ArticlesPage() {
     <div className="min-h-screen bg-[#f7fbfa]">
       <PublicNavbar />
 
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white">
-        <div className="absolute inset-0 soft-mint opacity-80" />
-        <div className="dot-grid absolute inset-0 opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="page-shell relative py-12 lg:py-16">
+      <section className="border-b border-slate-200/70 bg-white">
+        <div className="page-shell py-12 lg:py-14">
           <div className="mx-auto max-w-3xl text-center">
-            <Badge tone="lime">Health library</Badge>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-900 sm:text-[44px]">
-              Practical health reading, <span className="text-gradient">reviewed by doctors.</span>
+            <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-[42px]">
+              Practical health reading, reviewed by doctors
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
               Every published article passes administrator moderation. Written for real life, not medical jargon.
@@ -94,14 +91,9 @@ export default function ArticlesPage() {
       </section>
 
       <main className="page-shell py-10">
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white ring-1 ring-slate-200">
-            <BookOpen className="h-4 w-4 text-teal-600" />
-          </span>
-          <span>
-            <span className="font-semibold text-slate-900">{meta?.total ?? 0}</span> article
-            {(meta?.total ?? 0) === 1 ? "" : "s"} published
-          </span>
+        <div className="mb-6 text-sm text-slate-500">
+          <span className="font-semibold text-slate-900">{meta?.total ?? 0}</span> article
+          {(meta?.total ?? 0) === 1 ? "" : "s"} published
         </div>
 
         {isLoading ? (

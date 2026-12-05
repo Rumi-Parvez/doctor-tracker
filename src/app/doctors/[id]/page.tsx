@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { BiSolidBadgeCheck } from "react-icons/bi";
+
 import {
   ArrowLeft,
   BookOpen,
@@ -92,9 +94,10 @@ export default function DoctorDetailPage() {
                     <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
                       <Avatar src={doctor.avatar} name={doctor.fullName} size={104} className="ring-4 ring-white shadow-xl" />
                       <div className="min-w-0 flex-1 pb-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{doctor.fullName}</h1>
-                          <Badge tone="green" dot>Verified</Badge>
+                        <div className="flex flex-wrap  items-center gap-2">
+                          <h1 className="text-2xl font-semibold md:mt-20 tracking-tight text-slate-900 sm:text-3xl">{doctor.fullName}</h1>
+                          <BiSolidBadgeCheck className="text-green-600 text-xl font-semibold md:mt-20 tracking-tight  sm:text-2xl" />
+
                         </div>
                         <p className="mt-1 text-sm font-semibold text-teal-700">{doctor.doctorProfile?.specialization || "General Medicine"}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">

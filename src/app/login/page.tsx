@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, HeartPulse, Sparkles, Stethoscope } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { toast } from "sonner";
@@ -92,9 +92,8 @@ export default function LoginPage() {
         </div>
 
         <div className="flex flex-1 items-center justify-center px-6 py-8 sm:px-10">
-          <div className="w-full max-w-[420px] animate-fade-up">
+          <div className="w-full max-w-[420px]">
             <div className="mb-7">
-              
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Welcome back</h1>
               <p className="mt-1.5 text-sm text-slate-500">Sign in to your care workspace to continue.</p>
             </div>
@@ -130,7 +129,7 @@ export default function LoginPage() {
                   <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 accent-teal-600" defaultChecked />
                   Remember me
                 </label>
-                <span className="text-slate-400">Your account is protected</span>
+                <span className="text-slate-400">Protected session</span>
               </div>
 
               {errors.root?.message ? (
@@ -173,78 +172,33 @@ export default function LoginPage() {
         </div>
 
         <div className="border-t border-slate-100 px-6 py-4 text-center text-[11px] text-slate-400 sm:px-10">
-          Protected by Better Auth and server-side role checks.
+          Protected by server-side role and session verification.
         </div>
       </div>
 
       <div className="relative hidden overflow-hidden lg:block">
         <div className="green-gradient absolute inset-0" />
-        <div className="dot-grid absolute inset-0 opacity-[0.12]" />
-        <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-lime-300/20 blur-3xl" />
-        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
-
-        <div className="relative flex h-full flex-col justify-between p-10 xl:p-14">
-          
+        <div className="relative flex h-full flex-col justify-between p-12 xl:p-16">
+          <p className="text-xs font-semibold tracking-[0.14em] text-teal-100/80 uppercase">Doctor Tracker</p>
 
           <div className="max-w-md">
-            <h2 className="text-[38px] font-semibold leading-[1.08] tracking-tight text-white xl:text-[44px]">
-              Care that stays
-              <br />
-              one step ahead.
+            <h2 className="text-[38px] font-semibold leading-[1.1] tracking-tight text-white xl:text-[42px]">
+              Care that stays one step ahead.
             </h2>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-teal-50/85">
+            <p className="mt-4 text-sm leading-relaxed text-teal-50/85">
               Coordinate patients, follow trusted doctors, and read reviewed health education from one calm, secure workspace.
             </p>
 
-            <div className="mt-7 space-y-3">
-              {[
-                "Role-based access for admins, doctors, and patients",
-                "Care status tracking with a complete audit trail",
-                "Admin-reviewed medical articles, never raw HTML",
-              ].map((item) => (
-                <div key={item} className="flex items-start gap-2.5 text-sm text-teal-50/90">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
-                  <span>{item}</span>
-                </div>
-              ))}
+            <div className="mt-8 space-y-3 border-t border-white/15 pt-6 text-sm text-teal-50/90">
+              <p>Role-based access for admins, doctors, and patients</p>
+              <p>Care status tracking with a complete audit trail</p>
+              <p>Admin-reviewed medical articles, stored as plain text</p>
             </div>
           </div>
 
-          <div className="relative mt-10">
-            <div className="animate-float rounded-2xl border border-white/20 bg-white/95 p-4 shadow-2xl backdrop-blur">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                    <HeartPulse className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-semibold text-slate-800">Today&apos;s care overview</p>
-                    <p className="text-[9px] text-slate-400">Secure care workspace</p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">All systems normal</span>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {[
-                  { label: "Assigned patients", value: "30", tone: "text-teal-700 bg-teal-50" },
-                  { label: "Follow-ups due", value: "6", tone: "text-amber-700 bg-amber-50" },
-                  { label: "Published articles", value: "12", tone: "text-emerald-700 bg-emerald-50" },
-                ].map((stat) => (
-                  <div key={stat.label} className={`rounded-xl p-2.5 ${stat.tone}`}>
-                    <p className="text-lg font-semibold">{stat.value}</p>
-                    <p className="text-[9px] opacity-70">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 flex items-end gap-1.5">
-                {[38, 52, 45, 66, 58, 78, 64, 84, 72, 92, 80, 96].map((height, index) => (
-                  <span key={index} className="flex-1 rounded-t-sm bg-gradient-to-t from-teal-600 to-lime-400" style={{ height: `${height * 0.55}px`, opacity: 0.55 + index * 0.035 }} />
-                ))}
-              </div>
-            </div>
-
-            
-          </div>
+          <p className="text-xs text-teal-100/70">
+            One account, scoped to your role automatically on sign in.
+          </p>
         </div>
       </div>
     </div>

@@ -12,6 +12,7 @@ import {
   ChevronDown,
   FolderTree,
   HeartPulse,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,7 +29,7 @@ import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
-import { Avatar, Badge, FullPageLoader, Modal } from "@/components/ui-kit";
+import { Avatar, FullPageLoader, Modal } from "@/components/ui-kit";
 import { useDebounce } from "@/hooks/use-debounce";
 import { apiFetch } from "@/lib/api";
 import { cn, roleHome, timeAgo, titleCase } from "@/lib/utils";
@@ -484,7 +485,13 @@ export function DashboardShell({ role, children }: { role: Role; children: React
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <Badge tone="green" dot className="hidden sm:inline-flex">{titleCase(user.status)} account</Badge>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 hover:text-teal-700"
+            >
+              <Home className="h-3.5 w-3.5" />
+              <span>Home</span>
+            </Link>
 
             <div className="relative" ref={bellRef}>
               <button
@@ -542,17 +549,14 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                   <div className="border-b border-slate-100 p-3">
                     <p className="truncate text-sm font-semibold text-slate-900">{user.fullName}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
-                    <div className="mt-2 flex gap-1.5">
-                      <Badge tone="teal">{titleCase(user.role)}</Badge>
-                      <Badge tone="green" dot>{titleCase(user.status)}</Badge>
-                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-teal-700">{titleCase(user.role)}</p>
                   </div>
                   <div className="p-1.5">
                     <Link href={profileHref} onClick={() => setMenuOpenPath(null)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
                       <UserRound className="h-3.5 w-3.5" /> My profile
                     </Link>
                     <Link href="/" onClick={() => setMenuOpenPath(null)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
-                      <LayoutDashboard className="h-3.5 w-3.5" /> Public website
+                      <Home className="h-3.5 w-3.5" /> Back to home
                     </Link>
                   </div>
                   <div className="border-t border-slate-100 p-1.5">

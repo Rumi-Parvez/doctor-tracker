@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, Stethoscope, Users } from "lucide-react";
+import { Search, SlidersHorizontal, Users } from "lucide-react";
 import { PublicNavbar } from "@/components/public-navbar";
 import { PublicFooter } from "@/components/public-footer";
 import { DoctorCard } from "@/components/doctor-card";
-import { Badge, EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
+import { EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
 import { useDebounce } from "@/hooks/use-debounce";
 import { apiFetch } from "@/lib/api";
 import { SPECIALIZATIONS } from "@/lib/constants";
@@ -40,17 +40,14 @@ export default function DoctorsPage() {
     <div className="min-h-screen bg-[#f7fbfa]">
       <PublicNavbar />
 
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-white">
-        <div className="absolute inset-0 soft-mint opacity-80" />
-        <div className="dot-grid absolute inset-0 opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="page-shell relative py-12 lg:py-16">
+      <section className="border-b border-slate-200/70 bg-white">
+        <div className="page-shell py-12 lg:py-14">
           <div className="mx-auto max-w-3xl text-center">
-            <Badge tone="teal">Doctor discovery</Badge>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-900 sm:text-[44px]">
-              Find a specialist who <span className="text-gradient">fits your care.</span>
+            <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-[42px]">
+              Find a specialist who fits your care
             </h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
-              Browse verified profiles across cardiology, pediatrics, neurology, and more. Follow the doctors whose guidance you want to keep close.
+              Browse profiles across cardiology, pediatrics, neurology, and more. Follow the doctors whose guidance you want to keep close.
             </p>
           </div>
 
@@ -83,14 +80,9 @@ export default function DoctorsPage() {
 
       <main className="page-shell py-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm text-slate-500">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white ring-1 ring-slate-200">
-              <Stethoscope className="h-4 w-4 text-teal-600" />
-            </span>
-            <span>
-              <span className="font-semibold text-slate-900">{meta?.total ?? 0}</span> doctor{(meta?.total ?? 0) === 1 ? "" : "s"} available
-            </span>
-          </div>
+          <p className="text-sm text-slate-500">
+            <span className="font-semibold text-slate-900">{meta?.total ?? 0}</span> doctor{(meta?.total ?? 0) === 1 ? "" : "s"} available
+          </p>
           <div className="flex items-center gap-2">
             <span className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex"><SlidersHorizontal className="h-3.5 w-3.5" /> Sort</span>
             <Select value={sortBy} onChange={(event) => updateFilter(setSortBy, event.target.value)} className="h-9 w-40 text-xs">
