@@ -156,12 +156,12 @@ function AccountSettingsForm({ role, user }: { role: Role; user: User }) {
         </Card>
 
         <Card>
-          <CardHeader>
-            <div>
+          <CardHeader className="flex-nowrap items-center">
+            <div className="min-w-0 flex-1">
               <CardTitle>Change password</CardTitle>
               <p className="mt-1 text-xs text-slate-500">Use at least 8 characters. You stay signed in after changing it.</p>
             </div>
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
               <KeyRound className="h-4 w-4" />
             </span>
           </CardHeader>

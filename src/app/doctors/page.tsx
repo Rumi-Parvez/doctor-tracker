@@ -85,7 +85,7 @@ export default function DoctorsPage() {
           </p>
           <div className="flex items-center gap-2">
             <span className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex"><SlidersHorizontal className="h-3.5 w-3.5" /> Sort</span>
-            <Select value={sortBy} onChange={(event) => updateFilter(setSortBy, event.target.value)} className="h-9 w-40 text-xs">
+            <Select value={sortBy} onChange={(event) => updateFilter(setSortBy, event.target.value)} className="h-9 w-36 text-xs sm:w-40">
               <option value="createdAt">Newest first</option>
               <option value="fullName">Name A–Z</option>
             </Select>

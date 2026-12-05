@@ -1,11 +1,18 @@
 "use client";
 
 import {
+  Children,
   forwardRef,
+  isValidElement,
+  useCallback,
   useEffect,
+  useId,
+  useRef,
   useState,
   useSyncExternalStore,
   type ButtonHTMLAttributes,
+  type ChangeEvent,
+  type FocusEvent,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -13,7 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 
@@ -107,21 +114,256 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   );
 });
 
+interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+function extractSelectOptions(children: ReactNode): SelectOption[] {
+  const result: SelectOption[] = [];
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    if (child.type === "option") {
+      const props = child.props as { value?: string | number; disabled?: boolean; children?: ReactNode };
+      const label =
+        typeof props.children === "string" || typeof props.children === "number"
+          ? String(props.children)
+          : Children.toArray(props.children).join("");
+      const value = props.value !== undefined ? String(props.value) : label;
+      result.push({ value, label, disabled: props.disabled });
+    } else if (child.props && typeof child.props === "object" && "children" in child.props) {
+      result.push(...extractSelectOptions((child.props as { children?: ReactNode }).children));
+    }
+  });
+  return result;
+}
+
+function splitSelectClassNames(className?: string) {
+  if (!className) return { wrapperClasses: "", triggerClasses: "" };
+  const wrapper: string[] = [];
+  const trigger: string[] = [];
+  const layoutPattern = /^(?:(?:sm|md|lg|xl|2xl):)?(?:w-|min-w-|max-w-|flex-|shrink|grow|basis-)/;
+  for (const token of className.split(/\s+/).filter(Boolean)) {
+    if (layoutPattern.test(token)) {
+      wrapper.push(token);
+    } else {
+      trigger.push(token);
+    }
+  }
+  return { wrapperClasses: wrapper.join(" "), triggerClasses: trigger.join(" ") };
+}
+
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select(
-  { className, children, ...props },
+  { className, children, value, defaultValue, onChange, onBlur, disabled, id, name, "aria-label": ariaLabel, ...props },
   ref
 ) {
+  const { wrapperClasses, triggerClasses } = splitSelectClassNames(className);
+  const listboxId = useId();
+  const options = extractSelectOptions(children);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isControlled = value !== undefined;
+  const [internalValue, setInternalValue] = useState<string>(() =>
+    defaultValue !== undefined ? String(defaultValue) : options[0]?.value ?? ""
+  );
+  const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
+
+  const selectRef = useRef<HTMLSelectElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const selectedValue = isControlled ? String(value) : internalValue;
+  const selectedOption = options.find((opt) => opt.value === selectedValue) || options[0];
+
+  const attachSelectRef = useCallback(
+    (node: HTMLSelectElement | null) => {
+      selectRef.current = node;
+      if (node && !isControlled) {
+        const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+        if (protoDesc && !Object.getOwnPropertyDescriptor(node, "__dtHooked")) {
+          Object.defineProperty(node, "__dtHooked", { value: true });
+          Object.defineProperty(node, "value", {
+            configurable: true,
+            get() {
+              return protoDesc.get?.call(this) ?? "";
+            },
+            set(nextVal: string) {
+              protoDesc.set?.call(this, nextVal);
+              queueMicrotask(() => setInternalValue(String(nextVal ?? "")));
+            },
+          });
+        }
+        if (node.value !== undefined) {
+          queueMicrotask(() => setInternalValue(node.value));
+        }
+      }
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [isControlled, ref]
+  );
+
+  const computePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return null;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.max(rect.width, 160);
+    const maxWidth = window.innerWidth - 16;
+    const clampedWidth = Math.min(width, maxWidth);
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - clampedWidth - 8));
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const availableHeight = Math.max(120, Math.min(260, openUp ? spaceAbove : spaceBelow));
+    const estimatedHeight = Math.min(availableHeight, options.length * 36 + 12);
+    const top = openUp ? Math.max(8, rect.top - estimatedHeight - 6) : rect.bottom + 6;
+    return { top, left, width: clampedWidth, maxHeight: availableHeight };
+  }, [options.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    function handlePointer(event: MouseEvent) {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    function handleReposition() {
+      const pos = computePosition();
+      if (pos) setMenuPos(pos);
+    }
+    document.addEventListener("mousedown", handlePointer);
+    document.addEventListener("keydown", handleKey, true);
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
+    return () => {
+      document.removeEventListener("mousedown", handlePointer);
+      document.removeEventListener("keydown", handleKey, true);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
+    };
+  }, [open, computePosition]);
+
+  function toggleOpen() {
+    if (disabled) return;
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const pos = computePosition();
+    if (pos) setMenuPos(pos);
+    setOpen(true);
+  }
+
+  function handleSelect(optionValue: string) {
+    const el = selectRef.current;
+    if (el) {
+      const protoDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+      protoDesc?.set?.call(el, optionValue);
+      if (!isControlled) setInternalValue(optionValue);
+      if (onChange) {
+        onChange({ target: el, currentTarget: el } as ChangeEvent<HTMLSelectElement>);
+      }
+      if (onBlur) {
+        onBlur({ target: el, currentTarget: el } as FocusEvent<HTMLSelectElement>);
+      }
+    } else if (!isControlled) {
+      setInternalValue(optionValue);
+    }
+    setOpen(false);
+  }
+
   return (
-    <select
-      ref={ref}
-      className={cn(
-        "flex h-10 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-[length:16px] bg-[right_12px_center] bg-no-repeat px-3.5 pr-9 text-sm text-slate-900 transition focus:border-teal-400 focus:ring-4 focus:ring-teal-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50",
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </select>
+    <div className={cn("relative w-full", wrapperClasses)}>
+      <select
+        ref={attachSelectRef}
+        id={id ? `${id}-native` : undefined}
+        name={name}
+        value={isControlled ? selectedValue : undefined}
+        defaultValue={!isControlled ? internalValue : undefined}
+        onChange={onChange}
+        disabled={disabled}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
+        {...props}
+      >
+        {children}
+      </select>
+
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-controls={listboxId}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={toggleOpen}
+        className={cn(
+          "flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-left text-sm text-slate-900 shadow-[0_1px_1px_rgba(15,23,42,0.02)] transition focus:border-teal-400 focus:ring-4 focus:ring-teal-500/10 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70",
+          triggerClasses
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate">{selectedOption?.label ?? "Select..."}</span>
+        <ChevronDown
+          className={cn("h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150", open && "rotate-180 text-teal-600")}
+          aria-hidden="true"
+        />
+      </button>
+
+      {mounted && open && menuPos
+        ? createPortal(
+            <div
+              ref={menuRef}
+              id={listboxId}
+              role="listbox"
+              style={{
+                position: "fixed",
+                top: menuPos.top,
+                left: menuPos.left,
+                width: menuPos.width,
+                maxHeight: menuPos.maxHeight,
+              }}
+              className="z-[100] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.16)] ring-1 ring-slate-900/5"
+            >
+              {options.map((opt) => {
+                const active = opt.value === selectedValue;
+                return (
+                  <button
+                    key={`${opt.value}-${opt.label}`}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    disabled={opt.disabled}
+                    onClick={() => handleSelect(opt.value)}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition",
+                      active
+                        ? "bg-teal-50 font-semibold text-teal-800"
+                        : "text-slate-700 hover:bg-slate-50 hover:text-slate-900",
+                      opt.disabled && "cursor-not-allowed opacity-50"
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                    {active ? <Check className="h-3.5 w-3.5 shrink-0 text-teal-600" /> : null}
+                  </button>
+                );
+              })}
+            </div>,
+            document.body
+          )
+        : null}
+    </div>
   );
 });
 
@@ -648,7 +890,7 @@ export function SearchInput({
   className?: string;
 }) {
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative w-full", className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="pl-9" />
     </div>

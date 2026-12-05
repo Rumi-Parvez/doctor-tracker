@@ -106,6 +106,15 @@
   h4 {
     letter-spacing: -0.025em;
   }
+  .dt-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+  .dt-select::-ms-expand {
+    display: none;
+  }
 }
 
 @layer utilities {

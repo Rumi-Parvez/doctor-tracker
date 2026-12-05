@@ -108,7 +108,7 @@ export default function AdminDashboardPage() {
         description="Live platform metrics, moderation queue, and recent care activity — powered by MongoDB aggregation."
         icon={HeartPulse}
         actions={
-          <Select value={range} onChange={(event) => setRange(event.target.value)} className="h-10 w-40">
+          <Select value={range} onChange={(event) => setRange(event.target.value)} className="h-10 w-full sm:w-40">
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
