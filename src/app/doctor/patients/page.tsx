@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Users } from "lucide-react";
 import {
@@ -29,14 +30,14 @@ import { CARE_STATUSES } from "@/lib/constants";
 import { ageFromDob, formatDate, titleCase } from "@/lib/utils";
 import type { User } from "@/types";
 
-export default function DoctorPatientsPage() {
+function DoctorPatientsContent() {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const initialCareStatus = searchParams.get("careStatus") || "";
   const [search, setSearch] = useState("");
-  const [careStatus, setCareStatus] = useState("");
+  const [careStatus, setCareStatus] = useState(initialCareStatus);
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
-
-  useEffect(() => setPage(1), [debouncedSearch, careStatus]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["doctor", user?._id, "patients", { page, search: debouncedSearch, careStatus }],
@@ -60,8 +61,8 @@ export default function DoctorPatientsPage() {
       />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search your patients..." className="sm:max-w-xs" />
-        <Select value={careStatus} onChange={(event) => setCareStatus(event.target.value)} className="sm:w-52">
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search your patients..." className="sm:max-w-xs" />
+        <Select value={careStatus} onChange={(event) => { setCareStatus(event.target.value); setPage(1); }} className="sm:w-52">
           <option value="">All care statuses</option>
           {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
         </Select>
@@ -125,5 +126,13 @@ export default function DoctorPatientsPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+export default function DoctorPatientsPage() {
+  return (
+    <Suspense fallback={<div className="space-y-3"><Skeleton className="h-12 w-64" /><Skeleton className="h-64 w-full rounded-2xl" /></div>}>
+      <DoctorPatientsContent />
+    </Suspense>
   );
 }

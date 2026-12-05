@@ -11,7 +11,6 @@ import {
   Heart,
   History,
   Stethoscope,
-  TrendingUp,
   Users,
 } from "lucide-react";
 import { CareStatusDonut, PatientTrendChart } from "@/components/charts";

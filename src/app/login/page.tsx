@@ -7,11 +7,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, HeartPulse, ShieldCheck, Sparkles, Stethoscope, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, HeartPulse, Sparkles, Stethoscope } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
 import { useAuth } from "@/components/auth-provider";
-import { DEMO_ACCOUNTS } from "@/lib/constants";
+import { authClient } from "@/lib/auth-client";
 import { roleHome } from "@/lib/utils";
 
 const loginSchema = z.object({
@@ -25,7 +25,7 @@ export default function LoginPage() {
   const { login, user, loading } = useAuth();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const {
     register,
@@ -38,6 +38,11 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  function fillDemo(email: string, password: string) {
+    setValue("email", email, { shouldValidate: true });
+    setValue("password", password, { shouldValidate: true });
+  }
+
   useEffect(() => {
     if (!loading && user) router.replace(roleHome(user.role));
   }, [loading, user, router]);
@@ -45,7 +50,10 @@ export default function LoginPage() {
   async function onSubmit(values: LoginValues) {
     try {
       const signedIn = await login(values.email, values.password);
-      toast.success(`Welcome back, ${signedIn.fullName.split(" ")[0]}!`);
+      const displayName = /^Dr\.?\s+/i.test(signedIn.fullName)
+        ? signedIn.fullName
+        : signedIn.fullName.split(" ")[0];
+      toast.success(`Welcome back, ${displayName}!`);
       router.push(roleHome(signedIn.role));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to sign in";
@@ -54,18 +62,20 @@ export default function LoginPage() {
     }
   }
 
-  async function demoLogin(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setDemoLoading(account.role);
-    setValue("email", account.email);
-    setValue("password", account.password);
+  async function signInWithGoogle() {
+    setGoogleLoading(true);
     try {
-      const signedIn = await login(account.email, account.password);
-      toast.success(`Signed in as demo ${account.role.toLowerCase()}`);
-      router.push(roleHome(signedIn.role));
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/login`,
+      });
+      if (result.error) throw new Error(result.error.message || "Google sign-in failed");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Demo login failed");
+      const message = error instanceof Error ? error.message : "Google sign-in failed";
+      setError("root", { message });
+      toast.error(message);
     } finally {
-      setDemoLoading(null);
+      setGoogleLoading(false);
     }
   }
 
@@ -120,9 +130,7 @@ export default function LoginPage() {
                   <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 accent-teal-600" defaultChecked />
                   Remember me
                 </label>
-                <span className="font-medium text-slate-400" title="Password reset is not enabled in this demo">
-                  Forgot password?
-                </span>
+                <span className="text-slate-400">Your account is protected</span>
               </div>
 
               {errors.root?.message ? (
@@ -138,32 +146,44 @@ export default function LoginPage() {
 
             <div className="my-6 flex items-center gap-3">
               <div className="h-px flex-1 bg-slate-100" />
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Quick demo access</span>
+              <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Or continue with</span>
               <div className="h-px flex-1 bg-slate-100" />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.role}
-                  type="button"
-                  onClick={() => demoLogin(account)}
-                  disabled={demoLoading !== null}
-                  className="group rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50/40 hover:shadow-sm disabled:opacity-60"
-                >
-                  <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-800">
-                    {account.role === "Admin" ? <ShieldCheck className="h-3.5 w-3.5 text-violet-600" /> : account.role === "Doctor" ? <Stethoscope className="h-3.5 w-3.5 text-teal-600" /> : <Users className="h-3.5 w-3.5 text-sky-600" />}
-                    {account.role}
-                  </span>
-                  <span className="mt-1 block text-[9px] leading-snug text-slate-400">
-                    {demoLoading === account.role ? "Signing in..." : account.description}
-                  </span>
-                </button>
-              ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+              loading={googleLoading}
+              onClick={signInWithGoogle}
+            >
+              <span className="mr-2 font-bold text-base">G</span> Sign in with Google
+            </Button>
+
+            <div className="mt-6 rounded-2xl border border-teal-100 bg-teal-50/50 p-3.5">
+              <p className="text-[11px] font-semibold tracking-wide text-teal-900 uppercase">Demo accounts (click to fill)</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {[
+                  { label: "Admin", email: "admin@doctortracker.com", pass: "Admin@123" },
+                  { label: "Doctor", email: "sarah.ahmed@doctortracker.com", pass: "Doctor@123" },
+                  { label: "Patient", email: "patient1@doctortracker.com", pass: "Patient@123" },
+                ].map((demo) => (
+                  <button
+                    key={demo.label}
+                    type="button"
+                    onClick={() => fillDemo(demo.email, demo.pass)}
+                    className="rounded-xl border border-teal-200/80 bg-white px-2.5 py-2 text-left transition hover:border-teal-400 hover:bg-teal-50"
+                  >
+                    <span className="block text-xs font-semibold text-teal-800">{demo.label}</span>
+                    <span className="block truncate text-[10px] text-slate-400">{demo.email.split("@")[0]}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <p className="mt-7 text-center text-sm text-slate-500">
-              New patient?{" "}
+              Don&apos;t have an account?{" "}
               <Link href="/register" className="font-semibold text-teal-700 transition hover:text-teal-900">
                 Create an account
               </Link>
@@ -172,7 +192,7 @@ export default function LoginPage() {
         </div>
 
         <div className="border-t border-slate-100 px-6 py-4 text-center text-[11px] text-slate-400 sm:px-10">
-          Protected by JWT sessions and server-side role checks. Demo data only.
+          Protected by Better Auth and server-side role checks.
         </div>
       </div>
 
@@ -225,7 +245,7 @@ export default function LoginPage() {
                   </span>
                   <div>
                     <p className="text-[11px] font-semibold text-slate-800">Today&apos;s care overview</p>
-                    <p className="text-[9px] text-slate-400">Demo clinic · live data</p>
+                    <p className="text-[9px] text-slate-400">Secure care workspace</p>
                   </div>
                 </div>
                 <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-semibold text-emerald-700">All systems normal</span>

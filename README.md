@@ -11,6 +11,7 @@ npm run dev      # http://localhost:3000
 ```
 
 The app expects the API at `http://localhost:5000/api/v1` by default. Set `NEXT_PUBLIC_API_URL` in `.env.local` to change it. Start the backend from `../doctor-tracker-server` first.
+Better Auth runs in the Express backend. Set `NEXT_PUBLIC_AUTH_URL` to the backend origin (default `http://localhost:5000`).
 
 ### Scripts
 
@@ -28,7 +29,7 @@ The app expects the API at `http://localhost:5000/api/v1` by default. Set `NEXT_
 - `/` — landing page with care pillars, featured doctors, and latest articles
 - `/doctors`, `/doctors/[id]` — doctor discovery and public profile
 - `/articles`, `/articles/[slug]` — reviewed health library and article reader
-- `/login`, `/register` — split-screen auth with one-click demo accounts
+- `/login`, `/register` — Better Auth password and Google sign-in; sign-up supports patient and doctor roles
 
 **Admin** (`/admin/*`)
 
@@ -64,12 +65,4 @@ The app expects the API at `http://localhost:5000/api/v1` by default. Set `NEXT_
 - Sonner toasts, TanStack Query caching, React Hook Form + Zod validation
 - Loading, empty, and error states on every data view; confirmation dialogs for destructive actions
 
-## Demo accounts
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@doctortracker.com` | `Admin@123` |
-| Doctor | `sarah.ahmed@doctortracker.com` | `Doctor@123` |
-| Patient | `patient1@doctortracker.com` | `Patient@123` |
-
-All seeded doctors use `Doctor@123`; all seeded patients use `Patient@123`. Data is fictional and intended for local demonstration only.
+Google sign-in requires valid Google OAuth credentials in the backend `.env`. Add `http://localhost:5000/api/auth/callback/google` as an authorized redirect URI in Google Cloud Console.

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, Building2, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, Building2 } from "lucide-react";
 import type { Doctor } from "@/types";
-import { Avatar, Badge, buttonClasses } from "@/components/ui-kit";
+import { Avatar, buttonClasses } from "@/components/ui-kit";
 import { FollowButton } from "@/components/follow-button";
 
 export function DoctorCard({ doctor, showFollow = true }: { doctor: Doctor; showFollow?: boolean }) {

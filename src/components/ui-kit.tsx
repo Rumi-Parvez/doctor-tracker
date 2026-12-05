@@ -4,6 +4,7 @@ import {
   forwardRef,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -263,12 +264,9 @@ export function Avatar({
   className?: string;
   ring?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = Boolean(src && failedSrc === src);
   const paletteIndex = (name || "doctor tracker").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) % avatarPalette.length;
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
 
   return (
     <span
@@ -286,7 +284,7 @@ export function Avatar({
           src={src}
           alt={name || "Avatar"}
           className="h-full w-full object-cover"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src)}
         />
       ) : (
         <span className="font-semibold tracking-tight">{initials(name)}</span>
@@ -346,6 +344,8 @@ export function EmptyState({
 
 /* ---------------------------------- Modal ---------------------------------- */
 
+const emptySubscribe = () => () => {};
+
 export function Modal({
   open,
   onClose,
@@ -363,9 +363,7 @@ export function Modal({
   footer?: ReactNode;
   size?: "sm" | "md" | "lg" | "xl";
 }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   useEffect(() => {
     if (!open) return;

@@ -38,7 +38,7 @@ import {
 } from "@/components/ui-kit";
 import { ArticleStatusBadge, RoleBadge } from "@/components/status-badges";
 import { useAuth } from "@/components/auth-provider";
-import { api, apiFetch } from "@/lib/api";
+import { api } from "@/lib/api";
 import { formatDate, timeAgo } from "@/lib/utils";
 import type {
   Activity,
@@ -364,7 +364,7 @@ export default function AdminDashboardPage() {
               ))}
             </div>
             <div className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-              Data refreshed {formatDate(new Date())}. All metrics are computed live from the database — no cached demo numbers.
+              Data refreshed {formatDate(new Date())}. All metrics are computed live from the database.
             </div>
           </CardContent>
         </Card>

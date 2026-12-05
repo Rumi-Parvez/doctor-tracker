@@ -9,7 +9,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   HeartPulse,
-  MapPin,
   Search,
   ShieldCheck,
   Sparkles,
@@ -363,10 +362,10 @@ export default function HomePage() {
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/login" className={buttonClasses("primary", "md")}>
-                Explore the demo <ArrowRight />
+                Sign in to your account <ArrowRight />
               </Link>
               <Link href="/register" className={buttonClasses("outline", "md")}>
-                Create patient account
+                Create an account
               </Link>
             </div>
           </div>
@@ -411,23 +410,23 @@ export default function HomePage() {
           <div className="absolute -top-16 -right-10 h-48 w-48 rounded-full bg-lime-300/20 blur-3xl" />
           <div className="relative mx-auto max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-teal-50 uppercase backdrop-blur">
-              <Sparkles className="h-3 w-3 text-lime-300" /> Start with the demo
+              <Sparkles className="h-3 w-3 text-lime-300" /> Get started
             </span>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-[38px]">
               Care that stays connected, from first visit to follow-up.
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-teal-50/80">
-              Sign in with a demo account to explore the admin, doctor, and patient workspaces with real seeded data.
+              Sign in to access your Doctor Tracker workspace and stay connected with your care team.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link href="/login" className={buttonClasses("primary", "lg", "bg-white text-teal-800 shadow-lg hover:bg-teal-50")}>
-                Sign in to the demo <ArrowRight />
+                Sign in <ArrowRight />
               </Link>
               <Link href="/doctors" className={buttonClasses("outline", "lg", "border-white/25 bg-white/5 text-white hover:bg-white/10 hover:text-white")}>
                 Browse doctors
               </Link>
             </div>
-            <p className="mt-4 text-[11px] text-teal-100/60">Fictional demo data only · No real patient records</p>
+            <p className="mt-4 text-[11px] text-teal-100/60">Your account is protected with secure sign-in.</p>
           </div>
         </div>
       </section>

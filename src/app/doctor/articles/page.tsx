@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -70,9 +70,9 @@ function ArticleEditor({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
-    watch,
     formState: { errors },
   } = useForm<ArticleValues>({
     resolver: zodResolver(articleSchema),
@@ -94,7 +94,7 @@ function ArticleEditor({
     }
   }, [open, article, categories, reset]);
 
-  const contentValue = watch("content") || "";
+  const contentValue = useWatch({ control, name: "content" }) || "";
 
   const saveMutation = useMutation({
     mutationFn: ({ values, submit }: { values: ArticleValues; submit: boolean }) => {
@@ -190,8 +190,6 @@ export default function DoctorArticlesPage() {
   const debouncedSearch = useDebounce(search);
   const queryClient = useQueryClient();
 
-  useEffect(() => setPage(1), [debouncedSearch, status]);
-
   const { data, isLoading } = useQuery({
     queryKey: ["doctor-articles", { page, search: debouncedSearch, status }],
     queryFn: () =>
@@ -243,7 +241,7 @@ export default function DoctorArticlesPage() {
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs
           value={status}
-          onChange={setStatus}
+          onChange={(value) => { setStatus(value); setPage(1); }}
           items={[
             { value: "", label: "All" },
             { value: "draft", label: "Drafts" },
@@ -253,7 +251,7 @@ export default function DoctorArticlesPage() {
             { value: "unpublished", label: "Unpublished" },
           ]}
         />
-        <SearchInput value={search} onChange={setSearch} placeholder="Search my articles..." className="lg:ml-auto lg:max-w-xs" />
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search my articles..." className="lg:ml-auto lg:max-w-xs" />
       </div>
 
       <Card>

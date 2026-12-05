@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -50,70 +50,50 @@ const patientSchema = z.object({
 
 type PatientValues = z.infer<typeof patientSchema>;
 
-function PatientForm({
-  open,
+function PatientFormBody({
   onClose,
   patient,
   doctors,
 }: {
-  open: boolean;
   onClose: () => void;
   patient: User | null;
   doctors: Doctor[];
 }) {
   const queryClient = useQueryClient();
   const isEdit = Boolean(patient);
-  const [selectedDoctors, setSelectedDoctors] = useState<string[]>([]);
+  const [selectedDoctors, setSelectedDoctors] = useState<string[]>(() =>
+    (patient?.patientProfile?.assignedDoctorIds || []).map((d) => (typeof d === "string" ? d : d._id))
+  );
 
   const {
     register,
     handleSubmit,
-    reset,
+    setError,
     formState: { errors },
   } = useForm<PatientValues>({
     resolver: zodResolver(patientSchema),
-    defaultValues: {
-      fullName: "",
-      email: "",
-      phone: "",
-      password: "",
-      dateOfBirth: "",
-      gender: "",
-      careStatus: "active",
-      status: "active",
-    },
+    defaultValues: patient
+      ? {
+          fullName: patient.fullName,
+          email: patient.email,
+          phone: patient.phone || "",
+          password: "",
+          dateOfBirth: patient.patientProfile?.dateOfBirth ? String(patient.patientProfile.dateOfBirth).slice(0, 10) : "",
+          gender: (patient.patientProfile?.gender as PatientValues["gender"]) || "",
+          careStatus: patient.patientProfile?.careStatus || "active",
+          status: patient.status,
+        }
+      : {
+          fullName: "",
+          email: "",
+          phone: "",
+          password: "",
+          dateOfBirth: "",
+          gender: "",
+          careStatus: "active",
+          status: "active",
+        },
   });
-
-  useEffect(() => {
-    if (!open) return;
-    if (patient) {
-      reset({
-        fullName: patient.fullName,
-        email: patient.email,
-        phone: patient.phone || "",
-        password: "",
-        dateOfBirth: patient.patientProfile?.dateOfBirth ? String(patient.patientProfile.dateOfBirth).slice(0, 10) : "",
-        gender: (patient.patientProfile?.gender as PatientValues["gender"]) || "",
-        careStatus: patient.patientProfile?.careStatus || "active",
-        status: patient.status,
-      });
-      setSelectedDoctors(
-        (patient.patientProfile?.assignedDoctorIds || []).map((d) => (typeof d === "string" ? d : d._id))
-      );
-    } else {
-      reset({
-        fullName: "",
-        email: "",
-        phone: "",
-        password: "",
-        dateOfBirth: "",
-        gender: "",
-        careStatus: "active",
-        status: "active",
-      });
-      setSelectedDoctors([]);
-    }
-  }, [open, patient, reset]);
 
   function toggleDoctor(id: string) {
     setSelectedDoctors((current) =>
@@ -151,9 +131,17 @@ function PatientForm({
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const submit = handleSubmit((values) => {
+    if (!patient && (!values.password || values.password.length < 8)) {
+      setError("password", { message: "Use at least 8 characters" });
+      return;
+    }
+    mutation.mutate(values);
+  });
+
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title={isEdit ? "Edit patient" : "Add patient"}
       description={isEdit ? "Update demographics, doctor assignments, and care status." : "Create a patient record and assign care doctors."}
@@ -161,13 +149,13 @@ function PatientForm({
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
-          <Button onClick={handleSubmit((values) => mutation.mutate(values))} loading={mutation.isPending}>
+          <Button onClick={submit} loading={mutation.isPending}>
             {isEdit ? "Save changes" : "Create patient"}
           </Button>
         </>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit((values) => mutation.mutate(values))}>
+      <form className="space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name" error={errors.fullName?.message} required>
             <Input placeholder="Alex Morgan" {...register("fullName")} />
@@ -179,8 +167,8 @@ function PatientForm({
             <Input placeholder="+1 415 555 0100" {...register("phone")} />
           </Field>
           {!isEdit ? (
-            <Field label="Temporary password" error={errors.password?.message} hint="Optional. Defaults to Patient@123.">
-              <Input type="text" placeholder="Patient@123" {...register("password")} />
+            <Field label="Account password" error={errors.password?.message} hint="Use at least 8 characters.">
+              <Input type="password" autoComplete="new-password" {...register("password")} />
             </Field>
           ) : (
             <Field label="Account status">
@@ -248,6 +236,21 @@ function PatientForm({
   );
 }
 
+function PatientForm({
+  open,
+  onClose,
+  patient,
+  doctors,
+}: {
+  open: boolean;
+  onClose: () => void;
+  patient: User | null;
+  doctors: Doctor[];
+}) {
+  if (!open) return null;
+  return <PatientFormBody key={patient?._id || "new"} onClose={onClose} patient={patient} doctors={doctors} />;
+}
+
 export default function AdminPatientsPage() {
   const [search, setSearch] = useState("");
   const [careStatus, setCareStatus] = useState("");
@@ -258,8 +261,6 @@ export default function AdminPatientsPage() {
   const [deleting, setDeleting] = useState<User | null>(null);
   const debouncedSearch = useDebounce(search);
   const queryClient = useQueryClient();
-
-  useEffect(() => setPage(1), [debouncedSearch, careStatus, status]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["patients", "admin", { page, search: debouncedSearch, careStatus, status }],
@@ -304,12 +305,12 @@ export default function AdminPatientsPage() {
       />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, email, or phone..." className="sm:max-w-xs" />
-        <Select value={careStatus} onChange={(event) => setCareStatus(event.target.value)} className="sm:w-48">
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, email, or phone..." className="sm:max-w-xs" />
+        <Select value={careStatus} onChange={(event) => { setCareStatus(event.target.value); setPage(1); }} className="sm:w-48">
           <option value="">All care statuses</option>
           {CARE_STATUSES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
         </Select>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="sm:w-40">
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
           <option value="">Any account status</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>

@@ -225,7 +225,7 @@ export default function DoctorDetailPage() {
                     ))}
                   </ul>
                   <div className="mt-4 rounded-xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-800">
-                    This demo does not provide emergency care. If you have an urgent medical concern, contact local emergency services.
+                    Doctor Tracker does not provide emergency care. If you have an urgent medical concern, contact local emergency services.
                   </div>
                 </Card>
 

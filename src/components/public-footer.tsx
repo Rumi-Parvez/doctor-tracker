@@ -39,7 +39,7 @@ export function PublicFooter() {
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold tracking-[0.14em] text-slate-900 uppercase">Demo clinic</h4>
+          <h4 className="text-xs font-semibold tracking-[0.14em] text-slate-900 uppercase">Contact</h4>
           <ul className="mt-4 space-y-3 text-sm text-slate-500">
             <li className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 text-teal-600" /> 24 Wellness Avenue, San Francisco</li>
             <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-teal-600" /> +1 415 555 0100</li>
@@ -49,7 +49,7 @@ export function PublicFooter() {
       </div>
       <div className="border-t border-slate-100">
         <div className="page-shell flex flex-col items-center justify-between gap-2 py-5 text-xs text-slate-400 sm:flex-row">
-          <p>© {new Date().getFullYear()} Doctor Tracker. Educational demo with fictional data.</p>
+          <p>© {new Date().getFullYear()} Doctor Tracker. Care that stays connected.</p>
           <p>General health education only — not a substitute for professional medical advice.</p>
         </div>
       </div>

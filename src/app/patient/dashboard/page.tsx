@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  BookOpen,
   CalendarDays,
   Heart,
   HeartPulse,
@@ -28,7 +27,6 @@ import {
   StatCard,
 } from "@/components/ui-kit";
 import { ArticleCard } from "@/components/article-card";
-import { DoctorCard } from "@/components/doctor-card";
 import { CareStatusBadge } from "@/components/status-badges";
 import { useAuth } from "@/components/auth-provider";
 import { api } from "@/lib/api";

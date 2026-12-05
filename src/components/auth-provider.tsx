@@ -2,14 +2,24 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, apiFetch } from "@/lib/api";
-import type { User } from "@/types";
+import { toast } from "sonner";
+import { api } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import type { Role, User } from "@/types";
+
+type SignUpRole = Exclude<Role, "admin">;
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (payload: { fullName: string; email: string; password: string; phone?: string }) => Promise<User>;
+  register: (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    phone?: string;
+    role: SignUpRole;
+  }) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<User | null>;
   setUser: (user: User | null) => void;
@@ -17,66 +27,85 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+async function loadProfile() {
+  const session = await authClient.getSession();
+  if (session.error) throw new Error(session.error.message || "Unable to check your sign-in status");
+  if (!session.data?.user) return null;
+  try {
+    return await api<User>("/auth/me");
+  } catch (error) {
+    await authClient.signOut().catch(() => {});
+    throw error;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
 
   const refresh = useCallback(async () => {
-    try {
-      const me = await api<User>("/auth/me");
-      setUser(me);
-      return me;
-    } catch {
-      setUser(null);
-      return null;
-    }
+    const profile = await loadProfile();
+    setUser(profile);
+    return profile;
   }, []);
 
   useEffect(() => {
     let active = true;
-    (async () => {
-      try {
-        const response = await apiFetch<User>("/auth/me");
-        if (active) setUser(response.data);
-      } catch {
-        if (active) setUser(null);
-      } finally {
+    loadProfile()
+      .then((profile) => {
+        if (active) setUser(profile);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setUser(null);
+          toast.error(error instanceof Error ? error.message : "Unable to load your account");
+        }
+      })
+      .finally(() => {
         if (active) setLoading(false);
-      }
-    })();
+      });
     return () => {
       active = false;
     };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const response = await apiFetch<{ user: User; token: string }>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-    });
-    setUser(response.data.user);
-    return response.data.user;
+    const result = await authClient.signIn.email({ email, password });
+    if (result.error) throw new Error(result.error.message || "Unable to sign in");
+    try {
+      const profile = await api<User>("/auth/me");
+      setUser(profile);
+      return profile;
+    } catch (error) {
+      await authClient.signOut().catch(() => {});
+      throw error;
+    }
   }, []);
 
-  const register = useCallback(
-    async (payload: { fullName: string; email: string; password: string; phone?: string }) => {
-      const response = await apiFetch<{ user: User; token: string }>("/auth/register", {
-        method: "POST",
-        body: payload,
-      });
-      setUser(response.data.user);
-      return response.data.user;
-    },
-    []
-  );
+  const register = useCallback(async (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    phone?: string;
+    role: SignUpRole;
+  }) => {
+    const result = await authClient.signUp.email({
+      name: payload.fullName,
+      email: payload.email,
+      password: payload.password,
+      phone: payload.phone || "",
+      role: payload.role,
+    });
+    if (result.error) throw new Error(result.error.message || "Unable to create account");
+    const profile = await api<User>("/auth/me");
+    setUser(profile);
+    return profile;
+  }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await apiFetch("/auth/logout", { method: "POST" });
-    } catch {
-      // Clear local state even if the session already expired.
-    }
+    const result = await authClient.signOut();
+    if (result.error) throw new Error(result.error.message || "Unable to sign out");
     setUser(null);
     queryClient.clear();
   }, [queryClient]);

@@ -1,24 +1,3 @@
-export const DEMO_ACCOUNTS = [
-  {
-    role: "Admin",
-    email: "admin@doctortracker.com",
-    password: "Admin@123",
-    description: "Platform management and analytics",
-  },
-  {
-    role: "Doctor",
-    email: "sarah.ahmed@doctortracker.com",
-    password: "Doctor@123",
-    description: "Assigned patients and articles",
-  },
-  {
-    role: "Patient",
-    email: "patient1@doctortracker.com",
-    password: "Patient@123",
-    description: "Discovery, following, and care",
-  },
-] as const;
-
 export const SPECIALIZATIONS = [
   "Cardiology",
   "Dermatology",

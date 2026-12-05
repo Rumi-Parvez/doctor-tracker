@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -16,7 +16,6 @@ import {
   Badge,
   Button,
   Card,
-  CardContent,
   ConfirmDialog,
   EmptyState,
   Field,
@@ -24,7 +23,6 @@ import {
   PageHeader,
   Pagination,
   SearchInput,
-  Select,
   Skeleton,
   Table,
   TBody,
@@ -51,8 +49,6 @@ export default function AdminArticlesPage() {
   const [deleting, setDeleting] = useState<Article | null>(null);
   const debouncedSearch = useDebounce(search);
   const queryClient = useQueryClient();
-
-  useEffect(() => setPage(1), [debouncedSearch, status]);
 
   const { data, isLoading } = useQuery({
     queryKey: ["articles", "admin", { page, search: debouncedSearch, status }],
@@ -107,7 +103,7 @@ export default function AdminArticlesPage() {
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs
           value={status}
-          onChange={setStatus}
+          onChange={(value) => { setStatus(value); setPage(1); }}
           items={[
             { value: "pending", label: "Pending" },
             { value: "published", label: "Published" },
@@ -117,7 +113,7 @@ export default function AdminArticlesPage() {
             { value: "", label: "All" },
           ]}
         />
-        <SearchInput value={search} onChange={setSearch} placeholder="Search titles..." className="lg:ml-auto lg:max-w-xs" />
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search titles..." className="lg:ml-auto lg:max-w-xs" />
       </div>
 
       <Card>

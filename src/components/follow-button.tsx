@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Heart, Loader2 } from "lucide-react";
@@ -25,9 +25,8 @@ export function FollowButton({
 }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [following, setFollowing] = useState(initialFollowing);
-
-  useEffect(() => setFollowing(initialFollowing), [initialFollowing]);
+  const [override, setOverride] = useState<{ base: boolean; value: boolean } | null>(null);
+  const following = override && override.base === initialFollowing ? override.value : initialFollowing;
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -37,7 +36,7 @@ export function FollowButton({
       return response.data;
     },
     onSuccess: (data) => {
-      setFollowing(data.isFollowing);
+      setOverride({ base: initialFollowing, value: data.isFollowing });
       onChange?.(data.isFollowing);
       toast.success(data.isFollowing ? "You are now following this doctor" : "Doctor removed from your following list");
       queryClient.invalidateQueries({ queryKey: ["doctors"] });

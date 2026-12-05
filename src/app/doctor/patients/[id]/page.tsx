@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +41,7 @@ export default function DoctorPatientDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const queryClient = useQueryClient();
-  const [careStatus, setCareStatus] = useState<CareStatus>("active");
+  const [selectedCareStatus, setSelectedCareStatus] = useState<CareStatus | null>(null);
   const [note, setNote] = useState("");
 
   const patientQuery = useQuery({
@@ -51,16 +51,14 @@ export default function DoctorPatientDetailPage() {
   });
 
   const patient = patientQuery.data;
-
-  useEffect(() => {
-    if (patient?.patientProfile?.careStatus) setCareStatus(patient.patientProfile.careStatus);
-  }, [patient?.patientProfile?.careStatus]);
+  const careStatus = selectedCareStatus ?? patient?.patientProfile?.careStatus ?? "active";
 
   const statusMutation = useMutation({
     mutationFn: () => api(`/patients/${id}/care-status`, { method: "PATCH", body: { careStatus, note } }),
     onSuccess: () => {
       toast.success("Care status updated");
       setNote("");
+      setSelectedCareStatus(null);
       queryClient.invalidateQueries({ queryKey: ["patient", id, "doctor"] });
       queryClient.invalidateQueries({ queryKey: ["doctor"] });
       queryClient.invalidateQueries({ queryKey: ["analytics", "doctor"] });
@@ -193,7 +191,7 @@ export default function DoctorPatientDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <Field label="New status">
-                <Select value={careStatus} onChange={(event) => setCareStatus(event.target.value as CareStatus)} disabled={!canManage}>
+                <Select value={careStatus} onChange={(event) => setSelectedCareStatus(event.target.value as CareStatus)} disabled={!canManage}>
                   {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
                 </Select>
               </Field>

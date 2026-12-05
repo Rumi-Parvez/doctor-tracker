@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +41,7 @@ export default function AdminPatientDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const queryClient = useQueryClient();
-  const [careStatus, setCareStatus] = useState<CareStatus>("active");
+  const [selectedCareStatus, setSelectedCareStatus] = useState<CareStatus | null>(null);
   const [note, setNote] = useState("");
 
   const patientQuery = useQuery({
@@ -51,10 +51,7 @@ export default function AdminPatientDetailPage() {
   });
 
   const patient = patientQuery.data;
-
-  useEffect(() => {
-    if (patient?.patientProfile?.careStatus) setCareStatus(patient.patientProfile.careStatus);
-  }, [patient?.patientProfile?.careStatus]);
+  const careStatus = selectedCareStatus ?? patient?.patientProfile?.careStatus ?? "active";
 
   const statusMutation = useMutation({
     mutationFn: () =>
@@ -62,6 +59,7 @@ export default function AdminPatientDetailPage() {
     onSuccess: () => {
       toast.success("Care status updated");
       setNote("");
+      setSelectedCareStatus(null);
       queryClient.invalidateQueries({ queryKey: ["patient", id] });
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
@@ -215,7 +213,7 @@ export default function AdminPatientDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <Field label="New status">
-                <Select value={careStatus} onChange={(event) => setCareStatus(event.target.value as CareStatus)}>
+                <Select value={careStatus} onChange={(event) => setSelectedCareStatus(event.target.value as CareStatus)}>
                   {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
                 </Select>
               </Field>

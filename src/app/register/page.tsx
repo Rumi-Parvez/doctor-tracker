@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { ArrowRight, BadgeCheck, BookOpen, Eye, EyeOff, HeartPulse, ShieldCheck,
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
 import { useAuth } from "@/components/auth-provider";
+import { authClient } from "@/lib/auth-client";
 import { roleHome } from "@/lib/utils";
 
 const registerSchema = z
@@ -18,6 +19,7 @@ const registerSchema = z
     fullName: z.string().min(2, "Enter your full name").max(120),
     email: z.string().min(1, "Email is required").email("Enter a valid email address"),
     phone: z.string().max(30).optional(),
+    role: z.enum(["patient", "doctor"]),
     password: z.string().min(8, "Use at least 8 characters").max(72),
     confirmPassword: z.string().min(1, "Confirm your password"),
   })
@@ -32,16 +34,19 @@ export default function RegisterPage() {
   const { register: registerUser, user, loading } = useAuth();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: "", email: "", phone: "", password: "", confirmPassword: "" },
+    defaultValues: { fullName: "", email: "", phone: "", role: "patient", password: "", confirmPassword: "" },
   });
+  const signupRole = useWatch({ control, name: "role" });
 
   useEffect(() => {
     if (!loading && user) router.replace(roleHome(user.role));
@@ -54,13 +59,32 @@ export default function RegisterPage() {
         email: values.email,
         phone: values.phone || undefined,
         password: values.password,
+        role: values.role,
       });
-      toast.success("Your patient account is ready");
+      toast.success("Your account is ready");
       router.push(roleHome(created.role));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create account";
       setError("root", { message });
       toast.error(message);
+    }
+  }
+
+  async function signUpWithGoogle() {
+    setGoogleLoading(true);
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/login`,
+        additionalData: { role: signupRole },
+      });
+      if (result.error) throw new Error(result.error.message || "Google sign-up failed");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Google sign-up failed";
+      setError("root", { message });
+      toast.error(message);
+    } finally {
+      setGoogleLoading(false);
     }
   }
 
@@ -81,17 +105,28 @@ export default function RegisterPage() {
                 <UserRound className="h-6 w-6" />
               </div>
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Create your account</h1>
-              <p className="mt-1.5 text-sm text-slate-500">Join as a patient to discover doctors and follow trusted care.</p>
+              <p className="mt-1.5 text-sm text-slate-500">Create an account to connect with your care team.</p>
             </div>
 
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-teal-100 bg-teal-50/60 px-3.5 py-3">
               <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
               <p className="text-[11px] leading-relaxed text-teal-900/80">
-                <span className="font-semibold">Patient registration only.</span> Doctor and administrator accounts are provisioned securely by the clinic administrator.
+                Choose whether you are joining as a patient or a doctor. Administrator access is managed separately.
               </p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <Field label="I am signing up as" htmlFor="role" error={errors.role?.message} required>
+                <select
+                  id="role"
+                  className="flex h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                  {...register("role")}
+                >
+                  <option value="patient">Patient</option>
+                  <option value="doctor">Doctor</option>
+                </select>
+              </Field>
+
               <Field label="Full name" htmlFor="fullName" error={errors.fullName?.message} required>
                 <Input id="fullName" placeholder="Alex Morgan" autoComplete="name" {...register("fullName")} />
               </Field>
@@ -143,12 +178,29 @@ export default function RegisterPage() {
               ) : null}
 
               <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-                Create patient account <ArrowRight />
+                Create account <ArrowRight />
               </Button>
             </form>
 
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-100" />
+              <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Or continue with</span>
+              <div className="h-px flex-1 bg-slate-100" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
+              loading={googleLoading}
+              onClick={signUpWithGoogle}
+            >
+              <span className="mr-2 font-bold text-base">G</span> Sign up with Google
+            </Button>
+
             <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
-              By creating an account you agree to use this demo responsibly. All data is fictional. Health articles are general education, not medical advice.
+              By creating an account, you agree to use Doctor Tracker for your care needs. Health articles are general education, not medical advice.
             </p>
 
             <p className="mt-6 text-center text-sm text-slate-500">
@@ -161,7 +213,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="border-t border-slate-100 px-6 py-4 text-center text-[11px] text-slate-400 sm:px-10">
-          Your private records stay private. Backend ownership checks are always enforced.
+          Protected by Better Auth and server-side role checks.
         </div>
       </div>
 

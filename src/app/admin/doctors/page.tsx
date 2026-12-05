@@ -13,7 +13,6 @@ import {
   Badge,
   Button,
   Card,
-  CardContent,
   ConfirmDialog,
   EmptyState,
   Field,
@@ -69,6 +68,7 @@ function DoctorForm({
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<DoctorValues>({
     resolver: zodResolver(doctorSchema),
@@ -162,23 +162,31 @@ function DoctorForm({
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const submit = handleSubmit((values) => {
+    if (!doctor && (!values.password || values.password.length < 8)) {
+      setError("password", { message: "Use at least 8 characters" });
+      return;
+    }
+    mutation.mutate(values);
+  });
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={isEdit ? "Edit doctor" : "Add doctor"}
-      description={isEdit ? "Update the clinician profile and account status." : "Create a doctor account. If no password is set, the default demo password is used."}
+      description={isEdit ? "Update the clinician profile and account status." : "Create a doctor account and choose a secure password."}
       size="lg"
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
-          <Button onClick={handleSubmit((values) => mutation.mutate(values))} loading={mutation.isPending}>
+          <Button onClick={submit} loading={mutation.isPending}>
             {isEdit ? "Save changes" : "Create doctor"}
           </Button>
         </>
       }
     >
-      <form className="space-y-4" onSubmit={handleSubmit((values) => mutation.mutate(values))}>
+      <form className="space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name" error={errors.fullName?.message} required>
             <Input placeholder="Dr. Jane Doe" {...register("fullName")} />
@@ -190,8 +198,8 @@ function DoctorForm({
             <Input placeholder="+1 415 555 0100" {...register("phone")} />
           </Field>
           {!isEdit ? (
-            <Field label="Temporary password" error={errors.password?.message} hint="Optional. Defaults to Doctor@123.">
-              <Input type="text" placeholder="Doctor@123" {...register("password")} />
+            <Field label="Account password" error={errors.password?.message} hint="Use at least 8 characters.">
+              <Input type="password" autoComplete="new-password" {...register("password")} />
             </Field>
           ) : (
             <Field label="Account status">
@@ -244,8 +252,6 @@ export default function AdminDoctorsPage() {
   const debouncedSearch = useDebounce(search);
   const queryClient = useQueryClient();
 
-  useEffect(() => setPage(1), [debouncedSearch, specialization, status]);
-
   const { data, isLoading } = useQuery({
     queryKey: ["doctors", "admin", { page, search: debouncedSearch, specialization, status }],
     queryFn: () =>
@@ -283,12 +289,12 @@ export default function AdminDoctorsPage() {
       />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, email, or hospital..." className="sm:max-w-xs" />
-        <Select value={specialization} onChange={(event) => setSpecialization(event.target.value)} className="sm:w-48">
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, email, or hospital..." className="sm:max-w-xs" />
+        <Select value={specialization} onChange={(event) => { setSpecialization(event.target.value); setPage(1); }} className="sm:w-48">
           <option value="">All specializations</option>
           {SPECIALIZATIONS.map((item) => <option key={item} value={item}>{item}</option>)}
         </Select>
-        <Select value={status} onChange={(event) => setStatus(event.target.value)} className="sm:w-40">
+        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
           <option value="">Any status</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Stethoscope } from "lucide-react";
 import { DoctorCard } from "@/components/doctor-card";
@@ -25,8 +25,6 @@ export default function PatientDoctorsPage() {
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
 
-  useEffect(() => setPage(1), [debouncedSearch, specialization]);
-
   const { data, isLoading } = useQuery({
     queryKey: ["doctors", "patient", { page, search: debouncedSearch, specialization }],
     queryFn: () =>
@@ -49,8 +47,8 @@ export default function PatientDoctorsPage() {
       />
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, hospital, or specialization..." className="sm:max-w-sm" />
-        <Select value={specialization} onChange={(event) => setSpecialization(event.target.value)} className="sm:w-52">
+        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, hospital, or specialization..." className="sm:max-w-sm" />
+        <Select value={specialization} onChange={(event) => { setSpecialization(event.target.value); setPage(1); }} className="sm:w-52">
           <option value="">All specializations</option>
           {SPECIALIZATIONS.map((item) => <option key={item} value={item}>{item}</option>)}
         </Select>

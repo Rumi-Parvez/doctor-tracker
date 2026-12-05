@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { KeyRound, Save, ShieldCheck, UserRound } from "lucide-react";
@@ -19,40 +19,27 @@ import {
   Textarea,
 } from "@/components/ui-kit";
 import { api } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import { SPECIALIZATIONS } from "@/lib/constants";
 import { formatDate, titleCase } from "@/lib/utils";
-import type { Role } from "@/types";
+import type { Role, User } from "@/types";
 
-export function AccountSettings({ role }: { role: Role }) {
-  const { user, refresh } = useAuth();
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [avatar, setAvatar] = useState("");
-  const [specialization, setSpecialization] = useState("General Medicine");
-  const [hospital, setHospital] = useState("");
-  const [qualification, setQualification] = useState("");
-  const [experienceYears, setExperienceYears] = useState(0);
-  const [bio, setBio] = useState("");
-  const [gender, setGender] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+function AccountSettingsForm({ role, user }: { role: Role; user: User }) {
+  const { refresh } = useAuth();
+  const [fullName, setFullName] = useState(user.fullName);
+  const [phone, setPhone] = useState(user.phone || "");
+  const [avatar, setAvatar] = useState(user.avatar || "");
+  const [specialization, setSpecialization] = useState(user.doctorProfile?.specialization || "General Medicine");
+  const [hospital, setHospital] = useState(user.doctorProfile?.hospital || "");
+  const [qualification, setQualification] = useState(user.doctorProfile?.qualification || "");
+  const [experienceYears, setExperienceYears] = useState(user.doctorProfile?.experienceYears || 0);
+  const [bio, setBio] = useState(user.doctorProfile?.bio || "");
+  const [gender, setGender] = useState((user.patientProfile?.gender as string) || "");
+  const [dateOfBirth, setDateOfBirth] = useState(
+    user.patientProfile?.dateOfBirth ? String(user.patientProfile.dateOfBirth).slice(0, 10) : ""
+  );
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-
-  useEffect(() => {
-    if (!user) return;
-    setFullName(user.fullName);
-    setPhone(user.phone || "");
-    setAvatar(user.avatar || "");
-    setSpecialization(user.doctorProfile?.specialization || "General Medicine");
-    setHospital(user.doctorProfile?.hospital || "");
-    setQualification(user.doctorProfile?.qualification || "");
-    setExperienceYears(user.doctorProfile?.experienceYears || 0);
-    setBio(user.doctorProfile?.bio || "");
-    setGender((user.patientProfile?.gender as string) || "");
-    setDateOfBirth(
-      user.patientProfile?.dateOfBirth ? String(user.patientProfile.dateOfBirth).slice(0, 10) : ""
-    );
-  }, [user]);
 
   const profileMutation = useMutation({
     mutationFn: () => {
@@ -79,7 +66,11 @@ export function AccountSettings({ role }: { role: Role }) {
   });
 
   const passwordMutation = useMutation({
-    mutationFn: () => api("/auth/me/password", { method: "PATCH", body: { currentPassword, newPassword } }),
+    mutationFn: async () => {
+      const result = await authClient.changePassword({ currentPassword, newPassword });
+      if (result.error) throw new Error(result.error.message || "Unable to change password");
+      return result.data;
+    },
     onSuccess: () => {
       toast.success("Password changed successfully");
       setCurrentPassword("");
@@ -101,7 +92,7 @@ export function AccountSettings({ role }: { role: Role }) {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <Avatar src={avatar || user?.avatar} name={fullName} size={72} ring />
+              <Avatar src={avatar || user.avatar} name={fullName} size={72} ring />
               <div className="flex-1">
                 <Field label="Avatar image URL" hint="Leave blank to use generated initials.">
                   <Input value={avatar} onChange={(event) => setAvatar(event.target.value)} placeholder="https://..." />
@@ -203,19 +194,19 @@ export function AccountSettings({ role }: { role: Role }) {
           <div className="mt-3 space-y-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Email</span>
-              <span className="max-w-[180px] truncate font-medium text-slate-800">{user?.email}</span>
+              <span className="max-w-[180px] truncate font-medium text-slate-800">{user.email}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Role</span>
-              <Badge tone="teal">{titleCase(user?.role)}</Badge>
+              <Badge tone="teal">{titleCase(user.role)}</Badge>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Status</span>
-              <Badge tone="green" dot>{titleCase(user?.status)}</Badge>
+              <Badge tone="green" dot>{titleCase(user.status)}</Badge>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500">Member since</span>
-              <span className="font-medium text-slate-800">{formatDate(user?.createdAt)}</span>
+              <span className="font-medium text-slate-800">{formatDate(user.createdAt)}</span>
             </div>
           </div>
         </Card>
@@ -225,11 +216,16 @@ export function AccountSettings({ role }: { role: Role }) {
             <ShieldCheck className="h-4 w-4 text-teal-600" /> Security
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-            Passwords are hashed with bcrypt and sessions use signed JWT cookies. Your role and permissions are always
-            checked on the server.
+            Sessions are managed by Better Auth with httpOnly cookies and server-side role checks on every request.
           </p>
         </Card>
       </div>
     </div>
   );
+}
+
+export function AccountSettings({ role }: { role: Role }) {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <AccountSettingsForm key={`${user._id}:${user.updatedAt}`} role={role} user={user} />;
 }

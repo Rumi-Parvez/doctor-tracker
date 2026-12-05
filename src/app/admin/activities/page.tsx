@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity as ActivityIcon, ScrollText } from "lucide-react";
 import {
@@ -35,8 +35,6 @@ export default function AdminActivitiesPage() {
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
 
-  useEffect(() => setPage(1), [debouncedSearch, actorRole, range]);
-
   const { data, isLoading } = useQuery({
     queryKey: ["activities", "admin", { page, search: debouncedSearch, actorRole, range }],
     queryFn: () =>
@@ -60,7 +58,7 @@ export default function AdminActivitiesPage() {
       <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs
           value={actorRole}
-          onChange={setActorRole}
+          onChange={(value) => { setActorRole(value); setPage(1); }}
           items={[
             { value: "", label: "Everyone" },
             { value: "admin", label: "Admins" },
@@ -69,13 +67,13 @@ export default function AdminActivitiesPage() {
           ]}
         />
         <div className="flex flex-1 flex-col gap-2 sm:flex-row lg:justify-end">
-          <Select value={range} onChange={(event) => setRange(event.target.value)} className="sm:w-40">
+          <Select value={range} onChange={(event) => { setRange(event.target.value); setPage(1); }} className="sm:w-40">
             <option value="">All time</option>
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
           </Select>
-          <SearchInput value={search} onChange={setSearch} placeholder="Search activity..." className="sm:max-w-xs" />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search activity..." className="sm:max-w-xs" />
         </div>
       </div>
 

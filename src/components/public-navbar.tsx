@@ -20,8 +20,9 @@ export function PublicNavbar() {
   const { user, loading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const open = openPath === pathname;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -30,12 +31,14 @@ export function PublicNavbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => setOpen(false), [pathname]);
-
   async function handleLogout() {
-    await logout();
-    toast.success("Signed out successfully");
-    router.push("/");
+    try {
+      await logout();
+      toast.success("Signed out successfully");
+      router.push("/");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to sign out");
+    }
   }
 
   return (
@@ -101,7 +104,7 @@ export function PublicNavbar() {
           )}
         </div>
 
-        <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen((value) => !value)} aria-label="Toggle menu">
+        <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpenPath((prev) => (prev === pathname ? null : pathname))} aria-label="Toggle menu">
           {open ? <X /> : <Menu />}
         </Button>
       </div>
@@ -110,7 +113,7 @@ export function PublicNavbar() {
         <div className="border-t border-slate-100 bg-white px-4 py-4 shadow-lg md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((link) => (
-              <Link key={link.href} href={link.href} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              <Link key={link.href} href={link.href} onClick={() => setOpenPath(null)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 {link.label}
               </Link>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Heart } from "lucide-react";
@@ -24,8 +24,6 @@ export default function PatientArticlesPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
-
-  useEffect(() => setPage(1), [tab, debouncedSearch]);
 
   const feedQuery = useQuery({
     queryKey: ["following-articles", page],
@@ -56,14 +54,14 @@ export default function PatientArticlesPage() {
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <Tabs
           value={tab}
-          onChange={setTab}
+          onChange={(value) => { setTab(value); setPage(1); }}
           items={[
             { value: "feed", label: "My feed" },
             { value: "all", label: "All articles" },
           ]}
         />
         {tab === "all" ? (
-          <SearchInput value={search} onChange={setSearch} placeholder="Search the library..." className="sm:ml-auto sm:max-w-xs" />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search the library..." className="sm:ml-auto sm:max-w-xs" />
         ) : null}
       </div>
 
