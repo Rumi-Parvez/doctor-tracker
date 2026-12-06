@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, CalendarDays, Clock3, ShieldCheck, Tag } from "lucide-react";
-import { PublicNavbar } from "@/components/public-navbar";
-import { PublicFooter } from "@/components/public-footer";
+
 import { ArticleCard } from "@/components/article-card";
+import { PublicFooter } from "@/components/public-footer";
+import { PublicNavbar } from "@/components/public-navbar";
 import { Avatar, Badge, buttonClasses, Card, EmptyState, Skeleton } from "@/components/ui-kit";
 import { api, apiFetch } from "@/lib/api";
 import { formatDate, readTime } from "@/lib/utils";
@@ -95,6 +96,7 @@ export default function ArticleDetailPage() {
                       <Avatar src={author?.avatar} name={author?.fullName} size={40} />
                       <div>
                         <p className="text-sm font-semibold text-slate-900">{author?.fullName || "Doctor Tracker"}</p>
+                        
                         <p className="text-[11px] text-teal-700">
                           {author?.doctorProfile?.specialization || "Medical contributor"}
                         </p>
