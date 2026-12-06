@@ -2,10 +2,23 @@
 
 import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
+import { AUTH_URL, getAuthToken, setAuthToken } from "@/lib/config";
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_AUTH_URL || "http://localhost:5000",
-  fetchOptions: { credentials: "include" },
+  baseURL: AUTH_URL,
+  fetchOptions: {
+    credentials: "include",
+    auth: {
+      type: "Bearer",
+      token: () => getAuthToken() ?? undefined,
+    },
+    onSuccess: (context) => {
+      const nextToken = context.response.headers.get("set-auth-token");
+      if (nextToken) {
+        setAuthToken(nextToken);
+      }
+    },
+  },
   plugins: [
     inferAdditionalFields<
       never,

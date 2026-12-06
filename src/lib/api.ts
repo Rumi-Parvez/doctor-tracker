@@ -1,5 +1,6 @@
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+import { API_URL, getAuthToken } from "@/lib/config";
+
+export { API_URL };
 
 export class ApiError extends Error {
   status: number;
@@ -51,12 +52,14 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const url = `${API_URL}${path}${buildQuery(query)}`;
 
   let response: Response;
+  const token = getAuthToken();
   try {
     response = await fetch(url, {
       ...rest,
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(headers || {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

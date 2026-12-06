@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { clearAuthToken, setAuthToken } from "@/lib/config";
 import type { Role, User } from "@/types";
 
 type SignUpRole = Exclude<Role, "admin">;
@@ -30,11 +31,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 async function loadProfile() {
   const session = await authClient.getSession();
   if (session.error) throw new Error(session.error.message || "Unable to check your sign-in status");
-  if (!session.data?.user) return null;
+  if (!session.data?.user) {
+    clearAuthToken();
+    return null;
+  }
+  const sessionToken = (session.data as { session?: { token?: string } })?.session?.token;
+  if (sessionToken) setAuthToken(sessionToken);
   try {
     return await api<User>("/auth/me");
   } catch (error) {
     await authClient.signOut().catch(() => {});
+    clearAuthToken();
     throw error;
   }
 }
@@ -73,12 +80,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const result = await authClient.signIn.email({ email, password });
     if (result.error) throw new Error(result.error.message || "Unable to sign in");
+    const responseToken = (result.data as { token?: string } | null)?.token;
+    if (responseToken) setAuthToken(responseToken);
     try {
       const profile = await api<User>("/auth/me");
       setUser(profile);
       return profile;
     } catch (error) {
       await authClient.signOut().catch(() => {});
+      clearAuthToken();
       throw error;
     }
   }, []);
@@ -98,16 +108,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: payload.role,
     });
     if (result.error) throw new Error(result.error.message || "Unable to create account");
-    const profile = await api<User>("/auth/me");
-    setUser(profile);
-    return profile;
+    const responseToken = (result.data as { token?: string } | null)?.token;
+    if (responseToken) setAuthToken(responseToken);
+    try {
+      const profile = await api<User>("/auth/me");
+      setUser(profile);
+      return profile;
+    } catch (error) {
+      await authClient.signOut().catch(() => {});
+      clearAuthToken();
+      throw error;
+    }
   }, []);
 
   const logout = useCallback(async () => {
-    const result = await authClient.signOut();
-    if (result.error) throw new Error(result.error.message || "Unable to sign out");
-    setUser(null);
-    queryClient.clear();
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error(result.error.message || "Unable to sign out");
+    } finally {
+      clearAuthToken();
+      setUser(null);
+      queryClient.clear();
+    }
   }, [queryClient]);
 
   const value = useMemo(
