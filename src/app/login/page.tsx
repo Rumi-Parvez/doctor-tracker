@@ -66,7 +66,7 @@ export default function LoginPage() {
         ? signedIn.fullName
         : signedIn.fullName.split(" ")[0];
       toast.success(`Welcome back, ${displayName}!`);
-      router.push(roleHome(signedIn.role));
+      router.push("/");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to sign in";
       setError("root", { message });

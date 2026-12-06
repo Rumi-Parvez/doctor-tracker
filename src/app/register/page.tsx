@@ -87,8 +87,8 @@ export default function RegisterPage() {
         password: values.password,
         role: values.role,
       });
-      toast.success("Your account is ready");
-      router.push(roleHome(created.role));
+      toast.success(`Your account is ready as a ${created.role}.`);
+      router.push("/");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to create account";
       setError("root", { message });

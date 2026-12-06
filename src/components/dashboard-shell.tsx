@@ -128,11 +128,14 @@ function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: () => v
 
   return (
     <div className="flex h-full flex-col">
-      <Link href="/">
+      
       <div className="flex h-[68px] shrink-0 items-center border-b border-slate-100 px-5">
+        <Link href="/">
         <Logo href={roleHome(role)} />
+        
+        </Link>
       </div>
-      </Link>
+      
 
       <div className="px-4 pt-4">
         <div className="rounded-xl bg-gradient-to-r from-teal-50 to-lime-50/70 p-3 ring-1 ring-teal-100/70">
