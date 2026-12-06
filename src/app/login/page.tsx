@@ -49,6 +49,16 @@ export default function LoginPage() {
     if (!loading && user) router.replace(roleHome(user.role));
   }, [loading, user, router]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("error_description") || params.get("error");
+    if (oauthError) {
+      const message = oauthError.replace(/_/g, " ");
+      setError("root", { message });
+      toast.error(message);
+    }
+  }, [setError]);
+
   async function onSubmit(values: LoginValues) {
     try {
       const signedIn = await login(values.email, values.password);
@@ -70,6 +80,7 @@ export default function LoginPage() {
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/login`,
+        errorCallbackURL: `${window.location.origin}/login`,
       });
       if (result.error) throw new Error(result.error.message || "Google sign-in failed");
     } catch (error) {

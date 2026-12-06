@@ -1,4 +1,5 @@
 const DEFAULT_BACKEND_ORIGIN = "http://localhost:5000";
+const DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000";
 export const AUTH_TOKEN_COOKIE = "dt_auth_token";
 const TOKEN_STORAGE_KEY = AUTH_TOKEN_COOKIE;
 
@@ -12,25 +13,29 @@ function resolveApiUrl() {
     return rawApi.endsWith("/api/v1") ? rawApi : `${rawApi}/api/v1`;
   }
 
-  const rawAuth = stripTrailingSlashes(process.env.NEXT_PUBLIC_AUTH_URL);
-  if (rawAuth) {
-    const base = rawAuth.replace(/\/api\/auth$/, "");
-    return `${base}/api/v1`;
-  }
-
   return `${DEFAULT_BACKEND_ORIGIN}/api/v1`;
 }
 
-function resolveAuthUrl(apiUrl: string) {
+function resolveAuthUrl() {
+  if (typeof window !== "undefined") {
+    return window.location.origin;
+  }
   const rawAuth = stripTrailingSlashes(process.env.NEXT_PUBLIC_AUTH_URL);
   if (rawAuth) {
     return rawAuth.replace(/\/api\/auth$/, "");
   }
-  return apiUrl.replace(/\/api\/v1$/, "") || DEFAULT_BACKEND_ORIGIN;
+  const betterAuthUrl = stripTrailingSlashes(process.env.BETTER_AUTH_URL);
+  if (betterAuthUrl) {
+    return betterAuthUrl.replace(/\/api\/auth$/, "");
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return DEFAULT_FRONTEND_ORIGIN;
 }
 
 export const API_URL = resolveApiUrl();
-export const AUTH_URL = resolveAuthUrl(API_URL);
+export const AUTH_URL = resolveAuthUrl();
 
 export function getAuthToken(): string | null {
   if (typeof window === "undefined") return null;

@@ -5,7 +5,8 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 import { AUTH_URL, getAuthToken, setAuthToken } from "@/lib/config";
 
 export const authClient = createAuthClient({
-  baseURL: AUTH_URL,
+  baseURL: typeof window !== "undefined" ? window.location.origin : AUTH_URL,
+  basePath: "/api/auth",
   fetchOptions: {
     credentials: "include",
     auth: {

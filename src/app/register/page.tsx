@@ -68,6 +68,16 @@ export default function RegisterPage() {
     if (!loading && user) router.replace(roleHome(user.role));
   }, [loading, user, router]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("error_description") || params.get("error");
+    if (oauthError) {
+      const message = oauthError.replace(/_/g, " ");
+      setError("root", { message });
+      toast.error(message);
+    }
+  }, [setError]);
+
   async function onSubmit(values: RegisterValues) {
     try {
       const created = await registerUser({
@@ -92,6 +102,7 @@ export default function RegisterPage() {
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/login`,
+        errorCallbackURL: `${window.location.origin}/register`,
         additionalData: { role: signupRole },
       });
       if (result.error) throw new Error(result.error.message || "Google sign-up failed");
