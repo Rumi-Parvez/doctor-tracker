@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Doctor Tracker — Care that stays connected",
+    default: "Doctor Tracker",
     template: "%s | Doctor Tracker",
   },
   description:
