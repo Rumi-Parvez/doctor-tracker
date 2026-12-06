@@ -14,7 +14,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
 import { authClient } from "@/lib/auth-client";
-import { roleHome } from "@/lib/utils";
+
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email is required").email("Enter a valid email address"),
@@ -46,8 +46,10 @@ export default function LoginPage() {
   }
 
   useEffect(() => {
-    if (!loading && user) router.replace(roleHome(user.role));
-  }, [loading, user, router]);
+  if (!loading && user) {
+    router.replace("/");
+  }
+}, [loading, user, router]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

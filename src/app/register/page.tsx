@@ -14,7 +14,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button, Field, Input } from "@/components/ui-kit";
 import { authClient } from "@/lib/auth-client";
-import { cn, roleHome } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const registerSchema = z
   .object({
@@ -64,9 +64,11 @@ export default function RegisterPage() {
   });
   const signupRole = useWatch({ control, name: "role" });
 
-  useEffect(() => {
-    if (!loading && user) router.replace(roleHome(user.role));
-  }, [loading, user, router]);
+useEffect(() => {
+  if (!loading && user) {
+    router.replace("/");
+  }
+}, [loading, user, router]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

@@ -130,10 +130,10 @@ function SidebarContent({ role, onNavigate }: { role: Role; onNavigate?: () => v
     <div className="flex h-full flex-col">
       
       <div className="flex h-[68px] shrink-0 items-center border-b border-slate-100 px-5">
-        <Link href="/">
-        <Logo href={roleHome(role)} />
         
-        </Link>
+        <Logo/>
+        
+        
       </div>
       
 
