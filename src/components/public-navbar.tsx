@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu, LayoutDashboard, X } from "lucide-react";
 import { toast } from "sonner";
+
+import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Avatar, Button, buttonClasses } from "@/components/ui-kit";
-import { useAuth } from "@/components/auth-provider";
 import { cn, roleHome } from "@/lib/utils";
 
 const links = [
@@ -79,8 +80,10 @@ export function PublicNavbar() {
                 Dashboard
               </Link>
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white py-1 pr-1 pl-1.5">
-                <Avatar src={user.avatar} name={user.fullName} size={30} />
-                <span className="max-w-[110px] truncate text-xs font-semibold text-slate-700">{user.fullName}</span>
+                <Link href={roleHome(user.role)} className={buttonClasses("outline", "md")}>
+                <Avatar src={user.avatar} name={user.fullName} size={30} className="cursor-pointer" />
+                <span className="max-w-[110px] truncate text-xs font-semibold text-slate-700 cursor-pointer">{user.fullName}</span>
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
