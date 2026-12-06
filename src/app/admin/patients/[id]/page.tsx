@@ -26,6 +26,7 @@ import {
   CardTitle,
   EmptyState,
   Field,
+  Input,
   PageHeader,
   Select,
   Skeleton,
@@ -33,7 +34,7 @@ import {
 } from "@/components/ui-kit";
 import { AccountStatusBadge, CareStatusBadge } from "@/components/status-badges";
 import { api } from "@/lib/api";
-import { CARE_STATUSES } from "@/lib/constants";
+import { CARE_STATUSES, COMMON_CONDITIONS } from "@/lib/constants";
 import { ageFromDob, formatDate, formatDateTime, titleCase } from "@/lib/utils";
 import type { CareStatus, User } from "@/types";
 
@@ -42,6 +43,7 @@ export default function AdminPatientDetailPage() {
   const id = params?.id;
   const queryClient = useQueryClient();
   const [selectedCareStatus, setSelectedCareStatus] = useState<CareStatus | null>(null);
+  const [editedCondition, setEditedCondition] = useState<string | null>(null);
   const [note, setNote] = useState("");
 
   const patientQuery = useQuery({
@@ -52,14 +54,16 @@ export default function AdminPatientDetailPage() {
 
   const patient = patientQuery.data;
   const careStatus = selectedCareStatus ?? patient?.patientProfile?.careStatus ?? "active";
+  const condition = editedCondition ?? patient?.patientProfile?.condition ?? "";
 
   const statusMutation = useMutation({
     mutationFn: () =>
-      api(`/patients/${id}/care-status`, { method: "PATCH", body: { careStatus, note } }),
+      api(`/patients/${id}/care-status`, { method: "PATCH", body: { careStatus, condition, note } }),
     onSuccess: () => {
-      toast.success("Care status updated");
+      toast.success("Care details updated");
       setNote("");
       setSelectedCareStatus(null);
+      setEditedCondition(null);
       queryClient.invalidateQueries({ queryKey: ["patient", id] });
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["analytics"] });
@@ -123,10 +127,14 @@ export default function AdminPatientDetailPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl bg-teal-50/60 p-3">
                   <p className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Care status</p>
                   <p className="mt-1 text-sm font-semibold text-slate-800">{titleCase(patient.patientProfile?.careStatus)}</p>
+                </div>
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <p className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Condition</p>
+                  <p className="mt-1 truncate text-sm font-semibold text-slate-800">{patient.patientProfile?.condition || "—"}</p>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <p className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">Date of birth</p>
@@ -216,6 +224,17 @@ export default function AdminPatientDetailPage() {
                 <Select value={careStatus} onChange={(event) => setSelectedCareStatus(event.target.value as CareStatus)}>
                   {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
                 </Select>
+              </Field>
+              <Field label="Patient condition">
+                <Input
+                  list="admin-detail-conditions"
+                  value={condition}
+                  onChange={(event) => setEditedCondition(event.target.value)}
+                  placeholder="e.g. Hypertension"
+                />
+                <datalist id="admin-detail-conditions">
+                  {COMMON_CONDITIONS.map((item) => <option key={item} value={item} />)}
+                </datalist>
               </Field>
               <Field label="Clinical note (optional)">
                 <Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Reason for the change..." rows={3} />

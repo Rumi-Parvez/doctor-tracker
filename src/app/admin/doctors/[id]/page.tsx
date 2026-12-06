@@ -3,27 +3,43 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   BookOpen,
   Building2,
+  Eye,
   GraduationCap,
   Heart,
   Mail,
   Phone,
+  Plus,
   Stethoscope,
+  Trash2,
+  UserPlus,
   Users,
 } from "lucide-react";
 import {
   Avatar,
   Badge,
+  Button,
   buttonClasses,
   Card,
   CardContent,
   CardHeader,
+  ConfirmDialog,
   EmptyState,
+  Field,
+  Input,
+  Modal,
   PageHeader,
+  Pagination,
+  SearchInput,
+  Select,
   Skeleton,
   Table,
   TBody,
@@ -34,14 +50,209 @@ import {
   Tabs,
 } from "@/components/ui-kit";
 import { AccountStatusBadge, CareStatusBadge } from "@/components/status-badges";
+import { useDebounce } from "@/hooks/use-debounce";
 import { api, apiFetch } from "@/lib/api";
-import { formatDate } from "@/lib/utils";
+import { CARE_STATUSES, COMMON_CONDITIONS } from "@/lib/constants";
+import { formatDate, titleCase } from "@/lib/utils";
 import type { Article, Doctor, User } from "@/types";
+
+const createUnderDoctorSchema = z.object({
+  fullName: z.string().min(2, "Full name is required"),
+  email: z.string().email("Enter a valid email"),
+  phone: z.string().optional(),
+  password: z.string().min(8, "Use at least 8 characters"),
+  dateOfBirth: z.string().optional(),
+  gender: z.enum(["male", "female", "other", ""]).optional(),
+  condition: z.string().max(120).optional(),
+  careStatus: z.enum(["active", "follow_up_required", "completed", "archived"]),
+});
+
+type CreateUnderDoctorValues = z.infer<typeof createUnderDoctorSchema>;
+
+function AddDoctorPatientModal({
+  open,
+  onClose,
+  doctorId,
+  doctorName,
+  assignedIds,
+}: {
+  open: boolean;
+  onClose: () => void;
+  doctorId: string;
+  doctorName: string;
+  assignedIds: Set<string>;
+}) {
+  const [mode, setMode] = useState<"create" | "assign">("create");
+  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const queryClient = useQueryClient();
+
+  const existingPatientsQuery = useQuery({
+    queryKey: ["patients", "assign-candidates"],
+    queryFn: () => apiFetch<User[]>("/patients", { query: { limit: 100, status: "active" } }),
+    enabled: open && mode === "assign",
+  });
+
+  const availablePatients = (existingPatientsQuery.data?.data || []).filter((p) => !assignedIds.has(p._id));
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateUnderDoctorValues>({
+    resolver: zodResolver(createUnderDoctorSchema),
+    defaultValues: {
+      fullName: "",
+      email: "",
+      phone: "",
+      password: "",
+      dateOfBirth: "",
+      gender: "",
+      condition: "",
+      careStatus: "active",
+    },
+  });
+
+  const addMutation = useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      api(`/doctors/${doctorId}/patients`, { method: "POST", body: payload }),
+    onSuccess: () => {
+      toast.success(mode === "create" ? "Patient created under doctor" : "Patient assigned to doctor");
+      queryClient.invalidateQueries({ queryKey: ["doctor", doctorId] });
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics", "admin"] });
+      reset();
+      setSelectedPatientId("");
+      onClose();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const submitCreate = handleSubmit((values) => {
+    addMutation.mutate({
+      ...values,
+      dateOfBirth: values.dateOfBirth || undefined,
+    });
+  });
+
+  function submitAssign() {
+    if (!selectedPatientId) {
+      toast.error("Select a patient to assign");
+      return;
+    }
+    addMutation.mutate({ patientId: selectedPatientId });
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Add patient to doctor"
+      description={`Add a new patient or assign an existing patient directly under ${doctorName}.`}
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={addMutation.isPending}>Cancel</Button>
+          {mode === "create" ? (
+            <Button onClick={submitCreate} loading={addMutation.isPending}>
+              <UserPlus /> Create & assign
+            </Button>
+          ) : (
+            <Button onClick={submitAssign} loading={addMutation.isPending} disabled={!selectedPatientId}>
+              <Plus /> Assign patient
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Tabs
+          value={mode}
+          onChange={(val) => setMode(val as "create" | "assign")}
+          items={[
+            { value: "create", label: "New patient" },
+            { value: "assign", label: "Existing patient" },
+          ]}
+        />
+
+        {mode === "create" ? (
+          <form className="grid gap-4 sm:grid-cols-2" onSubmit={submitCreate}>
+            <Field label="Full name" error={errors.fullName?.message} required>
+              <Input placeholder="Alex Morgan" {...register("fullName")} />
+            </Field>
+            <Field label="Email" error={errors.email?.message} required>
+              <Input type="email" placeholder="alex@example.com" {...register("email")} />
+            </Field>
+            <Field label="Phone" error={errors.phone?.message}>
+              <Input placeholder="+1 415 555 0100" {...register("phone")} />
+            </Field>
+            <Field label="Account password" error={errors.password?.message} required>
+              <Input type="password" autoComplete="new-password" placeholder="At least 8 characters" {...register("password")} />
+            </Field>
+            <Field label="Date of birth" error={errors.dateOfBirth?.message}>
+              <Input type="date" {...register("dateOfBirth")} />
+            </Field>
+            <Field label="Gender" error={errors.gender?.message}>
+              <Select {...register("gender")}>
+                <option value="">Not specified</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other</option>
+              </Select>
+            </Field>
+            <Field label="Patient condition" error={errors.condition?.message}>
+              <Input list="doctor-patient-conditions" placeholder="e.g. Hypertension" {...register("condition")} />
+              <datalist id="doctor-patient-conditions">
+                {COMMON_CONDITIONS.map((item) => <option key={item} value={item} />)}
+              </datalist>
+            </Field>
+            <Field label="Care status">
+              <Select {...register("careStatus")}>
+                {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
+              </Select>
+            </Field>
+          </form>
+        ) : (
+          <div className="space-y-3">
+            {existingPatientsQuery.isLoading ? (
+              <Skeleton className="h-11 w-full" />
+            ) : availablePatients.length ? (
+              <Field label="Select existing patient">
+                <Select value={selectedPatientId} onChange={(event) => setSelectedPatientId(event.target.value)}>
+                  <option value="">Choose a patient...</option>
+                  {availablePatients.map((patient) => (
+                    <option key={patient._id} value={patient._id}>
+                      {patient.fullName} ({patient.email})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="All active patients assigned"
+                description="Create a new patient record instead using the New patient tab."
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
 
 export default function AdminDoctorDetailPage() {
   const params = useParams<{ id: string }>();
-  const id = params?.id;
+  const id = params?.id || "";
+  const queryClient = useQueryClient();
+
   const [tab, setTab] = useState("patients");
+  const [search, setSearch] = useState("");
+  const [careStatus, setCareStatus] = useState("");
+  const [patientPage, setPatientPage] = useState(1);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [removingPatient, setRemovingPatient] = useState<User | null>(null);
+  const debouncedSearch = useDebounce(search);
 
   const doctorQuery = useQuery({
     queryKey: ["doctor", id, "admin"],
@@ -50,8 +261,11 @@ export default function AdminDoctorDetailPage() {
   });
 
   const patientsQuery = useQuery({
-    queryKey: ["doctor", id, "patients"],
-    queryFn: () => apiFetch<User[]>(`/doctors/${id}/patients`, { query: { limit: 50 } }),
+    queryKey: ["doctor", id, "patients", { page: patientPage, search: debouncedSearch, careStatus }],
+    queryFn: () =>
+      apiFetch<User[]>(`/doctors/${id}/patients`, {
+        query: { page: patientPage, limit: 10, search: debouncedSearch, careStatus },
+      }),
     enabled: Boolean(id),
   });
 
@@ -67,10 +281,25 @@ export default function AdminDoctorDetailPage() {
     enabled: Boolean(id),
   });
 
+  const removeMutation = useMutation({
+    mutationFn: (patientId: string) =>
+      api(`/doctors/${id}/patients/${patientId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      toast.success("Patient removed from doctor's list");
+      queryClient.invalidateQueries({ queryKey: ["doctor", id] });
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics", "admin"] });
+      setRemovingPatient(null);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const doctor = doctorQuery.data;
   const patients = patientsQuery.data?.data || [];
+  const patientsMeta = patientsQuery.data?.meta;
   const followers = followersQuery.data?.data || [];
   const articles = articlesQuery.data?.data || [];
+  const assignedIds = new Set(patients.map((patient) => patient._id));
 
   if (doctorQuery.isLoading) {
     return <div className="space-y-4"><Skeleton className="h-12 w-64" /><Skeleton className="h-64 w-full rounded-2xl" /></div>;
@@ -103,6 +332,9 @@ export default function AdminDoctorDetailPage() {
         actions={
           <>
             <AccountStatusBadge status={doctor.status} />
+            <Button onClick={() => setAddModalOpen(true)}>
+              <UserPlus /> Add patient
+            </Button>
             <Link href={`/doctors/${doctor._id}`} className={buttonClasses("outline", "md")}>View public page</Link>
           </>
         }
@@ -175,8 +407,8 @@ export default function AdminDoctorDetailPage() {
           <Card className="p-5">
             <p className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Account note</p>
             <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-              Doctor accounts are provisioned by administrators. Suspending an account blocks API access immediately on
-              the next request.
+              Doctor accounts are provisioned by administrators. You can add new patients directly under this doctor or
+              remove patients from their list here.
             </p>
           </Card>
         </div>
@@ -188,41 +420,111 @@ export default function AdminDoctorDetailPage() {
             value={tab}
             onChange={setTab}
             items={[
-              { value: "patients", label: "Assigned patients", count: patients.length },
+              { value: "patients", label: "Assigned patients", count: patientsMeta?.total ?? patients.length },
               { value: "followers", label: "Followers", count: followers.length },
               { value: "articles", label: "Articles", count: articles.length },
             ]}
           />
+          {tab === "patients" ? (
+            <Button size="sm" onClick={() => setAddModalOpen(true)}>
+              <Plus /> Add patient
+            </Button>
+          ) : null}
         </CardHeader>
         <CardContent className="p-0 pt-4">
           {tab === "patients" ? (
-            patients.length ? (
-              <Table>
-                <THead><TR><TH>Patient</TH><TH>Care status</TH><TH>Assigned since</TH><TH>Open</TH></TR></THead>
-                <TBody>
-                  {patients.map((patient) => (
-                    <TR key={patient._id}>
-                      <TD>
-                        <div className="flex items-center gap-2.5">
-                          <Avatar src={patient.avatar} name={patient.fullName} size={32} />
-                          <div>
-                            <p className="text-sm font-semibold text-slate-800">{patient.fullName}</p>
-                            <p className="text-[11px] text-slate-400">{patient.email}</p>
-                          </div>
-                        </div>
-                      </TD>
-                      <TD><CareStatusBadge status={patient.patientProfile?.careStatus} /></TD>
-                      <TD>{formatDate(patient.createdAt)}</TD>
-                      <TD className="text-right">
-                        <Link href={`/admin/patients/${patient._id}`} className="text-xs font-semibold text-teal-700 hover:text-teal-900">Open</Link>
-                      </TD>
-                    </TR>
-                  ))}
-                </TBody>
-              </Table>
-            ) : (
-              <EmptyState icon={Users} title="No assigned patients" description="Assign patients from the patient management screen." />
-            )
+            <>
+              <div className="mb-4 flex flex-col gap-2 px-5 sm:flex-row">
+                <SearchInput
+                  value={search}
+                  onChange={(value) => { setSearch(value); setPatientPage(1); }}
+                  placeholder="Search assigned patients..."
+                  className="sm:max-w-xs"
+                />
+                <Select
+                  value={careStatus}
+                  onChange={(event) => { setCareStatus(event.target.value); setPatientPage(1); }}
+                  className="sm:w-48"
+                >
+                  <option value="">All care statuses</option>
+                  {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
+                </Select>
+              </div>
+              {patients.length ? (
+                <>
+                  <Table>
+                    <THead>
+                      <TR>
+                        <TH>Patient</TH>
+                        <TH>Condition</TH>
+                        <TH>Care status</TH>
+                        <TH>Added</TH>
+                        <TH className="text-right">Actions</TH>
+                      </TR>
+                    </THead>
+                    <TBody>
+                      {patients.map((patient) => (
+                        <TR key={patient._id}>
+                          <TD>
+                            <div className="flex items-center gap-2.5">
+                              <Avatar src={patient.avatar} name={patient.fullName} size={32} />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-slate-800">{patient.fullName}</p>
+                                <p className="truncate text-[11px] text-slate-400">{patient.email}</p>
+                              </div>
+                            </div>
+                          </TD>
+                          <TD>
+                            {patient.patientProfile?.condition ? (
+                              <Badge tone="slate">{patient.patientProfile.condition}</Badge>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </TD>
+                          <TD><CareStatusBadge status={patient.patientProfile?.careStatus} /></TD>
+                          <TD>{formatDate(patient.createdAt)}</TD>
+                          <TD>
+                            <div className="flex items-center justify-end gap-1">
+                              <Link
+                                href={`/admin/patients/${patient._id}`}
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-teal-700"
+                                aria-label="View patient"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => setRemovingPatient(patient)}
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                                aria-label="Remove patient from doctor"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </TD>
+                        </TR>
+                      ))}
+                    </TBody>
+                  </Table>
+                  {patientsMeta ? (
+                    <Pagination
+                      page={patientsMeta.page}
+                      totalPages={patientsMeta.totalPages}
+                      total={patientsMeta.total}
+                      limit={patientsMeta.limit}
+                      onPageChange={setPatientPage}
+                    />
+                  ) : null}
+                </>
+              ) : (
+                <EmptyState
+                  icon={Users}
+                  title="No assigned patients"
+                  description="Add a new patient directly under this doctor or assign an existing patient."
+                  action={<Button size="sm" onClick={() => setAddModalOpen(true)}><UserPlus /> Add patient</Button>}
+                />
+              )}
+            </>
           ) : null}
 
           {tab === "followers" ? (
@@ -273,6 +575,24 @@ export default function AdminDoctorDetailPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      <AddDoctorPatientModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        doctorId={doctor._id}
+        doctorName={doctor.fullName}
+        assignedIds={assignedIds}
+      />
+
+      <ConfirmDialog
+        open={Boolean(removingPatient)}
+        onClose={() => setRemovingPatient(null)}
+        onConfirm={() => removingPatient && removeMutation.mutate(removingPatient._id)}
+        title="Remove patient from doctor?"
+        description={`${removingPatient?.fullName || "This patient"} will be removed from ${doctor.fullName}'s assigned patient list. Their patient account remains available under Patients.`}
+        confirmLabel="Remove from list"
+        loading={removeMutation.isPending}
+      />
     </div>
   );
 }

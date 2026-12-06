@@ -34,7 +34,8 @@ import {
 import { AccountStatusBadge } from "@/components/status-badges";
 import { useDebounce } from "@/hooks/use-debounce";
 import { api, apiFetch, type Meta } from "@/lib/api";
-import { SPECIALIZATIONS } from "@/lib/constants";
+import { DATE_FILTER_OPTIONS, SPECIALIZATIONS } from "@/lib/constants";
+import { formatDate } from "@/lib/utils";
 import type { Doctor } from "@/types";
 
 const doctorSchema = z.object({
@@ -245,6 +246,9 @@ export default function AdminDoctorsPage() {
   const [search, setSearch] = useState("");
   const [specialization, setSpecialization] = useState("");
   const [status, setStatus] = useState("");
+  const [dateRange, setDateRange] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Doctor | null>(null);
@@ -253,10 +257,19 @@ export default function AdminDoctorsPage() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["doctors", "admin", { page, search: debouncedSearch, specialization, status }],
+    queryKey: ["doctors", "admin", { page, search: debouncedSearch, specialization, status, dateRange, dateFrom, dateTo }],
     queryFn: () =>
       apiFetch<Doctor[]>("/doctors", {
-        query: { page, limit: 8, search: debouncedSearch, specialization, status },
+        query: {
+          page,
+          limit: 8,
+          search: debouncedSearch,
+          specialization,
+          status,
+          dateRange: dateRange && dateRange !== "custom" ? dateRange : undefined,
+          dateFrom: dateRange === "custom" ? dateFrom || undefined : undefined,
+          dateTo: dateRange === "custom" ? dateTo || undefined : undefined,
+        },
       }),
   });
 
@@ -288,18 +301,40 @@ export default function AdminDoctorsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, email, or hospital..." className="sm:max-w-xs" />
-        <Select value={specialization} onChange={(event) => { setSpecialization(event.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">All specializations</option>
-          {SPECIALIZATIONS.map((item) => <option key={item} value={item}>{item}</option>)}
-        </Select>
-        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
-          <option value="">Any status</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending">Pending</option>
-        </Select>
+      <div className="mb-4 flex flex-col gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, email, or hospital..." className="sm:max-w-xs" />
+          <Select value={specialization} onChange={(event) => { setSpecialization(event.target.value); setPage(1); }} className="sm:w-48">
+            <option value="">All specializations</option>
+            {SPECIALIZATIONS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </Select>
+          <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
+            <option value="">Any status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="pending">Pending</option>
+          </Select>
+          <Select
+            aria-label="Filter doctors by date"
+            value={dateRange}
+            onChange={(event) => {
+              setDateRange(event.target.value);
+              setPage(1);
+            }}
+            className="sm:w-44"
+          >
+            {DATE_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value || "all"} value={opt.value}>{opt.label}</option>
+            ))}
+          </Select>
+        </div>
+        {dateRange === "custom" ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input type="date" aria-label="Joined from" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} className="sm:w-44" />
+            <span className="text-xs text-slate-400">to</span>
+            <Input type="date" aria-label="Joined to" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} className="sm:w-44" />
+          </div>
+        ) : null}
       </div>
 
       <Card>
@@ -316,6 +351,7 @@ export default function AdminDoctorsPage() {
                   <TH>Specialization</TH>
                   <TH>Hospital</TH>
                   <TH>Patients</TH>
+                  <TH>Joined</TH>
                   <TH>Status</TH>
                   <TH className="text-right">Actions</TH>
                 </TR>
@@ -340,6 +376,7 @@ export default function AdminDoctorsPage() {
                         {doctor.patientCount ?? doctor.stats?.patientCount ?? 0}
                       </span>
                     </TD>
+                    <TD><span className="text-xs text-slate-500">{formatDate(doctor.createdAt)}</span></TD>
                     <TD><AccountStatusBadge status={doctor.status} /></TD>
                     <TD>
                       <div className="flex items-center justify-end gap-1">

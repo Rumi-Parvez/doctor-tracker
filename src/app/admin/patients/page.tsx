@@ -33,8 +33,8 @@ import {
 import { AccountStatusBadge, CareStatusBadge } from "@/components/status-badges";
 import { useDebounce } from "@/hooks/use-debounce";
 import { api, apiFetch } from "@/lib/api";
-import { CARE_STATUSES } from "@/lib/constants";
-import { ageFromDob, titleCase } from "@/lib/utils";
+import { CARE_STATUSES, COMMON_CONDITIONS, DATE_FILTER_OPTIONS } from "@/lib/constants";
+import { ageFromDob, formatDate, titleCase } from "@/lib/utils";
 import type { Doctor, User } from "@/types";
 
 const patientSchema = z.object({
@@ -44,6 +44,7 @@ const patientSchema = z.object({
   password: z.string().optional(),
   dateOfBirth: z.string().optional(),
   gender: z.enum(["male", "female", "other", ""]).optional(),
+  condition: z.string().max(120).optional(),
   careStatus: z.enum(["active", "follow_up_required", "completed", "archived"]),
   status: z.enum(["active", "suspended", "pending"]),
 });
@@ -80,6 +81,7 @@ function PatientFormBody({
           password: "",
           dateOfBirth: patient.patientProfile?.dateOfBirth ? String(patient.patientProfile.dateOfBirth).slice(0, 10) : "",
           gender: (patient.patientProfile?.gender as PatientValues["gender"]) || "",
+          condition: patient.patientProfile?.condition || "",
           careStatus: patient.patientProfile?.careStatus || "active",
           status: patient.status,
         }
@@ -90,6 +92,7 @@ function PatientFormBody({
           password: "",
           dateOfBirth: "",
           gender: "",
+          condition: "",
           careStatus: "active",
           status: "active",
         },
@@ -109,6 +112,7 @@ function PatientFormBody({
         phone: values.phone,
         dateOfBirth: values.dateOfBirth || undefined,
         gender: values.gender,
+        condition: values.condition || "",
         assignedDoctorIds: selectedDoctors,
         careStatus: values.careStatus,
         status: values.status,
@@ -190,6 +194,12 @@ function PatientFormBody({
               <option value="other">Other</option>
             </Select>
           </Field>
+          <Field label="Patient condition" error={errors.condition?.message}>
+            <Input list="admin-patient-conditions" placeholder="e.g. Hypertension" {...register("condition")} />
+            <datalist id="admin-patient-conditions">
+              {COMMON_CONDITIONS.map((item) => <option key={item} value={item} />)}
+            </datalist>
+          </Field>
           <Field label="Care status">
             <Select {...register("careStatus")}>
               {CARE_STATUSES.map((status) => <option key={status} value={status}>{titleCase(status)}</option>)}
@@ -254,7 +264,13 @@ function PatientForm({
 export default function AdminPatientsPage() {
   const [search, setSearch] = useState("");
   const [careStatus, setCareStatus] = useState("");
+  const [condition, setCondition] = useState("");
+  const [doctorId, setDoctorId] = useState("");
+  const [gender, setGender] = useState("");
   const [status, setStatus] = useState("");
+  const [dateRange, setDateRange] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
@@ -263,10 +279,26 @@ export default function AdminPatientsPage() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["patients", "admin", { page, search: debouncedSearch, careStatus, status }],
+    queryKey: [
+      "patients",
+      "admin",
+      { page, search: debouncedSearch, careStatus, condition, doctorId, gender, status, dateRange, dateFrom, dateTo },
+    ],
     queryFn: () =>
       apiFetch<User[]>("/patients", {
-        query: { page, limit: 8, search: debouncedSearch, careStatus, status },
+        query: {
+          page,
+          limit: 8,
+          search: debouncedSearch,
+          careStatus,
+          condition: condition || undefined,
+          doctorId: doctorId || undefined,
+          gender: gender || undefined,
+          status,
+          dateRange: dateRange && dateRange !== "custom" ? dateRange : undefined,
+          dateFrom: dateRange === "custom" ? dateFrom || undefined : undefined,
+          dateTo: dateRange === "custom" ? dateTo || undefined : undefined,
+        },
       }),
   });
 
@@ -304,18 +336,51 @@ export default function AdminPatientsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search by name, email, or phone..." className="sm:max-w-xs" />
-        <Select value={careStatus} onChange={(event) => { setCareStatus(event.target.value); setPage(1); }} className="sm:w-48">
-          <option value="">All care statuses</option>
-          {CARE_STATUSES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-        </Select>
-        <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
-          <option value="">Any account status</option>
-          <option value="active">Active</option>
-          <option value="suspended">Suspended</option>
-          <option value="pending">Pending</option>
-        </Select>
+      <div className="mb-4 flex flex-col gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search name, email, phone, or condition..." className="sm:max-w-xs" />
+          <Select value={careStatus} onChange={(event) => { setCareStatus(event.target.value); setPage(1); }} className="sm:w-44">
+            <option value="">All care statuses</option>
+            {CARE_STATUSES.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
+          </Select>
+          <Select aria-label="Filter by condition" value={condition} onChange={(event) => { setCondition(event.target.value); setPage(1); }} className="sm:w-48">
+            <option value="">All conditions</option>
+            {COMMON_CONDITIONS.map((value) => <option key={value} value={value}>{value}</option>)}
+          </Select>
+          <Select aria-label="Filter by doctor" value={doctorId} onChange={(event) => { setDoctorId(event.target.value); setPage(1); }} className="sm:w-48">
+            <option value="">All doctors</option>
+            {doctors.map((doctor) => <option key={doctor._id} value={doctor._id}>{doctor.fullName}</option>)}
+          </Select>
+          <Select aria-label="Filter by gender" value={gender} onChange={(event) => { setGender(event.target.value); setPage(1); }} className="sm:w-36">
+            <option value="">All genders</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </Select>
+          <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="sm:w-40">
+            <option value="">Any account status</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="pending">Pending</option>
+          </Select>
+          <Select
+            aria-label="Filter patients by date"
+            value={dateRange}
+            onChange={(event) => { setDateRange(event.target.value); setPage(1); }}
+            className="sm:w-40"
+          >
+            {DATE_FILTER_OPTIONS.map((opt) => (
+              <option key={opt.value || "all"} value={opt.value}>{opt.label}</option>
+            ))}
+          </Select>
+        </div>
+        {dateRange === "custom" ? (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input type="date" aria-label="Registered from" value={dateFrom} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} className="sm:w-44" />
+            <span className="text-xs text-slate-400">to</span>
+            <Input type="date" aria-label="Registered to" value={dateTo} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} className="sm:w-44" />
+          </div>
+        ) : null}
       </div>
 
       <Card>
@@ -330,8 +395,10 @@ export default function AdminPatientsPage() {
                 <TR>
                   <TH>Patient</TH>
                   <TH>Age / Gender</TH>
+                  <TH>Condition</TH>
                   <TH>Assigned doctors</TH>
                   <TH>Care status</TH>
+                  <TH>Joined</TH>
                   <TH>Account</TH>
                   <TH className="text-right">Actions</TH>
                 </TR>
@@ -357,6 +424,13 @@ export default function AdminPatientsPage() {
                         </span>
                       </TD>
                       <TD>
+                        {patient.patientProfile?.condition ? (
+                          <Badge tone="slate">{patient.patientProfile.condition}</Badge>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </TD>
+                      <TD>
                         {assigned.length ? (
                           <div className="flex -space-x-1.5">
                             {assigned.slice(0, 3).map((doctor) => (
@@ -373,6 +447,7 @@ export default function AdminPatientsPage() {
                         )}
                       </TD>
                       <TD><CareStatusBadge status={patient.patientProfile?.careStatus} /></TD>
+                      <TD><span className="text-xs text-slate-500">{formatDate(patient.createdAt)}</span></TD>
                       <TD><AccountStatusBadge status={patient.status} /></TD>
                       <TD>
                         <div className="flex items-center justify-end gap-1">

@@ -66,7 +66,7 @@ export default function PatientDashboardPage() {
           Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-[104px] w-full rounded-2xl" />)
         ) : (
           <>
-            <StatCard label="Care status" value={titleCase(data.careStatus)} icon={HeartPulse} tone="teal" hint="Updated by your care team" />
+            <StatCard label="Care status" value={titleCase(data.careStatus)} icon={HeartPulse} tone="teal" hint={user?.patientProfile?.condition || "Updated by your care team"} />
             <StatCard label="Assigned doctors" value={assignedDoctors.length} icon={Stethoscope} tone="green" hint="Your clinical care team" />
             <StatCard label="Following" value={data.followingCount} icon={Heart} tone="rose" hint="Doctors in your feed" />
             <StatCard label="Care updates" value={history.length} icon={History} tone="blue" hint="Status changes on record" />

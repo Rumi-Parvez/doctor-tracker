@@ -14,6 +14,7 @@ export interface DoctorProfile {
 export interface PatientProfile {
   dateOfBirth?: string | null;
   gender?: string;
+  condition?: string;
   assignedDoctorIds: (string | User)[];
   careStatus: CareStatus;
 }
