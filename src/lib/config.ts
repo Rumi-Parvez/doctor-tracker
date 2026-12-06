@@ -1,5 +1,6 @@
 const DEFAULT_BACKEND_ORIGIN = "http://localhost:5000";
-const TOKEN_STORAGE_KEY = "dt_auth_token";
+export const AUTH_TOKEN_COOKIE = "dt_auth_token";
+const TOKEN_STORAGE_KEY = AUTH_TOKEN_COOKIE;
 
 function stripTrailingSlashes(value?: string) {
   return value ? value.trim().replace(/\/+$/, "") : "";
@@ -44,6 +45,8 @@ export function setAuthToken(token: string | null | undefined) {
   if (typeof window === "undefined" || !token) return;
   try {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${AUTH_TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=604800; SameSite=Lax${secure}`;
   } catch {
     // Ignore storage errors (e.g., restricted private browsing).
   }
@@ -53,6 +56,8 @@ export function clearAuthToken() {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${AUTH_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
   } catch {
     // Ignore storage errors.
   }
