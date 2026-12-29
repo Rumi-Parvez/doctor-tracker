@@ -43,9 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    api<Me>("/auth/me")
-      .then((profile) => {
-        if (active) setUser(profile);
+    api<{ user: Me | null }>("/auth/session")
+      .then((res) => {
+        if (active) setUser(res?.user ?? null);
       })
       .catch(() => {
         if (active) setUser(null);
