@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, setAuthToken } from "@/lib/api";
 import type { Me } from "@/types";
 
 interface AuthContextValue {
@@ -63,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: { email, password },
     });
+    if (response?.token) setAuthToken(response.token);
     const profile = response?.user ?? (await api<Me>("/auth/me"));
     setUser(profile);
     return profile;
@@ -74,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         body: payload,
       });
+      if (response?.token) setAuthToken(response.token);
       const profile = response?.user ?? (await api<Me>("/auth/me"));
       setUser(profile);
       return profile;
@@ -87,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Even if the network call fails, clear the local session state.
     } finally {
+      setAuthToken(null);
       setUser(null);
       queryClient.clear();
     }

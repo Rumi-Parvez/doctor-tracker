@@ -2,6 +2,33 @@ import { API_URL } from "@/lib/config";
 
 export { API_URL };
 
+const TOKEN_STORAGE_KEY = "carepoint_auth_token";
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      const secure = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `dt_token=${encodeURIComponent(token)}; Path=/; Max-Age=28800; SameSite=Lax${secure}`;
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      document.cookie = "dt_token=; Path=/; Max-Age=0; SameSite=Lax";
+    }
+  } catch {
+    // Ignore storage errors (private browsing, etc.)
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -59,6 +86,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const { body, query, headers, ...rest } = options;
   const url = `${API_URL}${path.startsWith("/") ? path : `/${path}`}${buildQuery(query)}`;
 
+  const token = getAuthToken();
   let response: Response;
   try {
     response = await fetch(url, {
@@ -66,6 +94,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       credentials: "include",
       headers: {
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(headers || {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
