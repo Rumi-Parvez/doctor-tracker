@@ -17,8 +17,11 @@ export const API_URL = normalizeUrl(process.env.NEXT_PUBLIC_API_URL || "", "/api
 /** Absolute Socket.IO server URL (socket.io cannot go through the /api rewrite). */
 export const SOCKET_URL = normalizeUrl(process.env.NEXT_PUBLIC_SOCKET_URL || "", "http://localhost:5000");
 
-/** Backend API URL used only on the server (proxy.ts). */
-export const BACKEND_API_URL = normalizeUrl(process.env.BACKEND_API_URL || "", "http://localhost:5000/api/v1");
+/** Backend API URL used only on the server (proxy.ts). Falls back to API_URL when absolute so Vercel middleware never calls localhost:5000. */
+export const BACKEND_API_URL = normalizeUrl(
+  process.env.BACKEND_API_URL || (API_URL.startsWith("http") ? API_URL : ""),
+  "https://carepointserver.vercel.app/api/v1"
+);
 
 export const AUTH_COOKIE = "dt_token";
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CarePoint";
