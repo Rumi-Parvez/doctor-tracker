@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Doctor Tracker",
-    template: "%s | Doctor Tracker",
+    default: "CareGuid | Healthcare & Diagnostic Center",
+    template: "%s | CareGuid",
   },
   description:
-    "A secure medical platform connecting administrators, doctors, and patients with care management, doctor discovery, and trusted health education.",
+    "CareGuid Healthcare & Diagnostic Center - book doctor appointments across branches, access laboratory reports, pay bills and manage care from one connected platform.",
   icons: {
     icon: "/favicon.ico",
   },

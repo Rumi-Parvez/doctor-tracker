@@ -3,30 +3,30 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Search } from "lucide-react";
-import { PublicNavbar } from "@/components/public-navbar";
-import { PublicFooter } from "@/components/public-footer";
-import { ArticleCard } from "@/components/article-card";
+import { PublicShell, PublicPageHeader } from "@/components/public/public-shell";
+import { ArticleCard } from "@/components/public/article-card";
 import { EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
 import { useDebounce } from "@/hooks/use-debounce";
 import { apiFetch } from "@/lib/api";
-import type { Article, Category } from "@/types";
+import type { Article, ArticleCategory } from "@/types";
 
 export default function ArticlesPage() {
   const [search, setSearch] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
 
   const { data: categoriesResponse } = useQuery({
-    queryKey: ["categories", "public"],
-    queryFn: () => apiFetch<Category[]>("/categories"),
+    queryKey: ["public", "categories"],
+    queryFn: () => apiFetch<ArticleCategory[]>("/categories"),
+    staleTime: 5 * 60_000,
   });
 
   const { data, isLoading } = useQuery({
-    queryKey: ["articles", "public", { page, search: debouncedSearch, categoryId }],
+    queryKey: ["public", "articles", { page, search: debouncedSearch, category }],
     queryFn: () =>
       apiFetch<Article[]>("/articles", {
-        query: { page, limit: 9, search: debouncedSearch, category: categoryId },
+        query: { page, limit: 9, search: debouncedSearch || undefined, category: category || undefined },
       }),
   });
 
@@ -36,59 +36,50 @@ export default function ArticlesPage() {
 
   function reset() {
     setSearch("");
-    setCategoryId("");
+    setCategory("");
     setPage(1);
   }
 
   return (
-    <div className="min-h-screen bg-[#f7fbfa]">
-      <PublicNavbar />
-
-      <section className="border-b border-slate-200/70 bg-white">
-        <div className="page-shell py-12 lg:py-14">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-[42px]">
-              Practical health reading, reviewed by doctors
-            </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
-              Every published article passes administrator moderation. Written for real life, not medical jargon.
-            </p>
-          </div>
-
-          <div className="mx-auto mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-teal-900/5 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search articles by title or topic..."
-                className="h-11 w-full rounded-xl border-0 bg-transparent pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                aria-label="Search articles"
-              />
-            </div>
-            <div className="h-px bg-slate-100 sm:h-auto sm:w-px" />
-            <Select
-              value={categoryId}
+    <PublicShell>
+      <PublicPageHeader
+        eyebrow="Health library"
+        title="Practical health reading, reviewed by doctors"
+        description="Every article is written or reviewed by our clinicians and moderated before publishing. Written for real life, not medical jargon."
+      >
+        <div className="mx-auto mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-teal-900/5 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={search}
               onChange={(event) => {
-                setCategoryId(event.target.value);
+                setSearch(event.target.value);
                 setPage(1);
               }}
-              className="h-11 border-0 bg-transparent shadow-none focus:ring-0 sm:w-52"
-              aria-label="Filter by category"
-            >
-              <option value="">All categories</option>
-              {categories.map((category) => (
-                <option key={category._id} value={category._id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
+              placeholder="Search articles by title or topic..."
+              className="h-11 w-full rounded-xl border-0 bg-transparent pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+              aria-label="Search articles"
+            />
           </div>
+          <div className="hidden h-auto w-px bg-slate-100 sm:block" />
+          <Select
+            value={category}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              setPage(1);
+            }}
+            className="h-11 border-0 bg-transparent shadow-none focus:ring-0 sm:w-52"
+            aria-label="Filter by category"
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
         </div>
-      </section>
+      </PublicPageHeader>
 
       <main className="page-shell py-10">
         <div className="mb-6 text-sm text-slate-500">
@@ -100,7 +91,7 @@ export default function ArticlesPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="card-surface overflow-hidden">
-                <Skeleton className="h-48 w-full rounded-none" />
+                <Skeleton className="h-44 w-full rounded-none" />
                 <div className="space-y-2 p-4">
                   <Skeleton className="h-4 w-5/6" />
                   <Skeleton className="h-3 w-full" />
@@ -113,18 +104,12 @@ export default function ArticlesPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {articles.map((article) => (
-                <ArticleCard key={article._id} article={article} />
+                <ArticleCard key={article.id} article={article} />
               ))}
             </div>
             {meta ? (
               <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <Pagination
-                  page={meta.page}
-                  totalPages={meta.totalPages}
-                  total={meta.total}
-                  limit={meta.limit}
-                  onPageChange={setPage}
-                />
+                <Pagination page={meta.page} totalPages={meta.totalPages} total={meta.total} limit={meta.limit} onPageChange={setPage} />
               </div>
             ) : null}
           </>
@@ -151,8 +136,6 @@ export default function ArticlesPage() {
           </p>
         </div>
       </main>
-
-      <PublicFooter />
-    </div>
+    </PublicShell>
   );
 }

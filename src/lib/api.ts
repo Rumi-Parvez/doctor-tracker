@@ -1,16 +1,23 @@
-import { API_URL, getAuthToken } from "@/lib/config";
+import { API_URL } from "@/lib/config";
 
 export { API_URL };
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
   errors: { field: string; message: string }[] | null;
 
-  constructor(message: string, status: number, errors: { field: string; message: string }[] | null = null) {
+  constructor(
+    message: string,
+    status: number,
+    errors: { field: string; message: string }[] | null = null,
+    code?: string
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -21,6 +28,7 @@ export interface Meta {
   totalPages: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
+  [key: string]: unknown;
 }
 
 export interface ApiResponse<T> {
@@ -30,18 +38,18 @@ export interface ApiResponse<T> {
   meta: Meta | null;
 }
 
-type RequestOptions = Omit<RequestInit, "body"> & {
+export type QueryValue = string | number | boolean | undefined | null;
+
+export type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined | null>;
+  query?: Record<string, QueryValue>;
 };
 
-export function buildQuery(query?: RequestOptions["query"]) {
+export function buildQuery(query?: Record<string, QueryValue>) {
   if (!query) return "";
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null && value !== "") {
-      params.set(key, String(value));
-    }
+    if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
   }
   const text = params.toString();
   return text ? `?${text}` : "";
@@ -49,17 +57,15 @@ export function buildQuery(query?: RequestOptions["query"]) {
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {
   const { body, query, headers, ...rest } = options;
-  const url = `${API_URL}${path}${buildQuery(query)}`;
+  const url = `${API_URL}${path.startsWith("/") ? path : `/${path}`}${buildQuery(query)}`;
 
   let response: Response;
-  const token = getAuthToken();
   try {
     response = await fetch(url, {
       ...rest,
       credentials: "include",
       headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(headers || {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -69,9 +75,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new ApiError("Cannot reach the API server. Make sure the backend is running.", 0);
   }
 
-  let payload: ApiResponse<T> | null = null;
+  let payload: (ApiResponse<T> & { code?: string; errors?: { field: string; message: string }[] }) | null = null;
   try {
-    payload = (await response.json()) as ApiResponse<T>;
+    payload = await response.json();
   } catch {
     payload = null;
   }
@@ -80,7 +86,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     throw new ApiError(
       payload?.message || `Request failed with status ${response.status}`,
       response.status,
-      (payload as unknown as { errors?: { field: string; message: string }[] })?.errors || null
+      payload?.errors || null,
+      payload?.code
     );
   }
 
@@ -90,4 +97,13 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await apiFetch<T>(path, options);
   return response.data;
+}
+
+export function errorMessage(error: unknown, fallback = "Something went wrong") {
+  if (error instanceof ApiError) {
+    if (error.errors?.length) return error.errors.map((e) => e.message).join(", ");
+    return error.message || fallback;
+  }
+  if (error instanceof Error) return error.message || fallback;
+  return fallback;
 }

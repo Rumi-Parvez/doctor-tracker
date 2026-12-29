@@ -1,98 +1,78 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { FcGoogle } from "react-icons/fc";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
-
 import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
-import { Button, Field, Input } from "@/components/ui-kit";
-import { authClient } from "@/lib/auth-client";
+import { Button, Field, FullPageLoader, Input, Select } from "@/components/ui-kit";
+import { errorMessage } from "@/lib/api";
+import { roleHome, roleLabel } from "@/lib/utils";
+import type { Role } from "@/types";
 
+const DEMO_PASSWORD = "Admin@12345";
 
-const loginSchema = z.object({
-  email: z.string().min(1, "Email is required").email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-});
+const DEMO_ACCOUNTS: { role: Role; email: string; label: string }[] = [
+  { role: "SUPER_ADMIN", email: "admin@careguid.com", label: "Super Admin" },
+  { role: "BRANCH_MANAGER", email: "manager.dhanmondi@careguid.com", label: "Branch Manager (Dhanmondi)" },
+  { role: "DOCTOR", email: "dr.ayesha.rahman@careguid.com", label: "Doctor (Dhanmondi)" },
+  { role: "RECEPTIONIST", email: "reception.dhanmondi@careguid.com", label: "Receptionist (Dhanmondi)" },
+  { role: "LAB_TECHNICIAN", email: "lab.tech@careguid.com", label: "Lab Technician" },
+  { role: "LAB_REVIEWER", email: "lab.reviewer@careguid.com", label: "Lab Reviewer" },
+  { role: "ACCOUNTANT", email: "accountant@careguid.com", label: "Accountant" },
+  { role: "PATIENT", email: "patient@careguid.com", label: "Patient (Rahim Uddin)" },
+];
 
-type LoginValues = z.infer<typeof loginSchema>;
-
-export default function LoginPage() {
+function LoginContent() {
   const { login, user, loading } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    formState: { errors, isSubmitting },
-    setError,
-  } = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
-  });
-
-  function fillDemo(email: string, password: string) {
-    setValue("email", email, { shouldValidate: true });
-    setValue("password", password, { shouldValidate: true });
-  }
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-  if (!loading && user) {
-    router.replace("/");
-  }
-}, [loading, user, router]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const oauthError = params.get("error_description") || params.get("error");
-    if (oauthError) {
-      const message = oauthError.replace(/_/g, " ");
-      setError("root", { message });
-      toast.error(message);
+    if (!loading && user) {
+      const target = next && next.startsWith("/") && !next.startsWith("//") ? next : roleHome(user.role);
+      router.replace(target);
     }
-  }, [setError]);
+  }, [loading, user, router, next]);
 
-  async function onSubmit(values: LoginValues) {
-    try {
-      const signedIn = await login(values.email, values.password);
-      const displayName = /^Dr\.?\s+/i.test(signedIn.fullName)
-        ? signedIn.fullName
-        : signedIn.fullName.split(" ")[0];
-      toast.success(`Welcome back, ${displayName}!`);
-      router.push("/");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to sign in";
-      setError("root", { message });
-      toast.error(message);
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
     }
-  }
-
-  async function signInWithGoogle() {
-    setGoogleLoading(true);
+    setSubmitting(true);
     try {
-      const result = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: `${window.location.origin}/login`,
-        errorCallbackURL: `${window.location.origin}/login`,
-      });
-      if (result.error) throw new Error(result.error.message || "Google sign-in failed");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Google sign-in failed";
-      setError("root", { message });
+      const signedIn = await login(email.trim(), password);
+      toast.success(`Welcome back, ${signedIn.fullName.split(" ")[0]}!`);
+      const target = next && next.startsWith("/") && !next.startsWith("//") ? next : roleHome(signedIn.role);
+      router.replace(target);
+    } catch (err) {
+      const message = errorMessage(err, "Unable to sign in");
+      setError(message);
       toast.error(message);
     } finally {
-      setGoogleLoading(false);
+      setSubmitting(false);
     }
   }
+
+  function fillDemo(demoEmail: string) {
+    setEmail(demoEmail);
+    setPassword(DEMO_PASSWORD);
+    setError(null);
+  }
+
+  if (loading) return <FullPageLoader label="Checking your session..." />;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
@@ -108,15 +88,24 @@ export default function LoginPage() {
           <div className="w-full max-w-[420px]">
             <div className="mb-7">
               <h1 className="text-[30px] font-semibold tracking-tight text-slate-900">Welcome back</h1>
-              <p className="mt-1.5 text-sm text-slate-500">Sign in to your care workspace to continue.</p>
+              <p className="mt-1.5 text-sm text-slate-500">
+                Sign in to your CareGuid workspace. You&apos;ll be taken to the portal for your role.
+              </p>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <Field label="Email address" htmlFor="email" error={errors.email?.message} required>
-                <Input id="email" type="email" placeholder="you@example.com" autoComplete="email" {...register("email")} />
+            <form onSubmit={onSubmit} className="space-y-4">
+              <Field label="Email address" htmlFor="email" required>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </Field>
 
-              <Field label="Password" htmlFor="password" error={errors.password?.message} required>
+              <Field label="Password" htmlFor="password" required>
                 <div className="relative">
                   <Input
                     id="password"
@@ -124,11 +113,12 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     className="pr-11"
-                    {...register("password")}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword((value) => !value)}
+                    onClick={() => setShowPassword((v) => !v)}
                     className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
@@ -137,49 +127,49 @@ export default function LoginPage() {
                 </div>
               </Field>
 
-              <div className="flex items-center justify-between text-xs">
-                <label className="flex cursor-pointer items-center gap-2 text-slate-500">
-                  <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 text-teal-600 accent-teal-600" defaultChecked />
-                  Remember me
-                </label>
-                <span className="text-slate-400">Protected session</span>
-              </div>
-
-              {errors.root?.message ? (
-                <div className="rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
-                  {errors.root.message}
-                </div>
+              {error ? (
+                <div className="rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">{error}</div>
               ) : null}
 
-              <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+              <Button type="submit" size="lg" className="w-full" loading={submitting}>
                 Sign in <ArrowRight />
               </Button>
             </form>
 
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-100" />
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Or continue with</span>
-              <div className="h-px flex-1 bg-slate-100" />
+            <div className="my-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+                <p className="text-xs font-semibold text-slate-800">Try a demo account</p>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                Pick any role to pre-fill its demo credentials. All demo accounts use the password{" "}
+                <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px] text-teal-700 ring-1 ring-slate-200">{DEMO_PASSWORD}</code>
+              </p>
+              <Select
+                value=""
+                onChange={(event) => {
+                  if (event.target.value) fillDemo(event.target.value);
+                }}
+                className="mt-3 w-full"
+                aria-label="Choose a demo account"
+              >
+                <option value="">Select a role to fill credentials…</option>
+                {DEMO_ACCOUNTS.map((account) => (
+                  <option key={account.email} value={account.email}>
+                    {roleLabel(account.role)} · {account.email}
+                  </option>
+                ))}
+              </Select>
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
-              loading={googleLoading}
-              onClick={signInWithGoogle}
-            >
-              <span className="mr-2 font-bold text-base"><FcGoogle />
-</span> Sign in with Google
-            </Button>
-
-           
-            <p className="mt-7 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-sm text-slate-500">
               Don&apos;t have an account?{" "}
               <Link href="/register" className="font-semibold text-teal-700 transition hover:text-teal-900">
-                Create an account
+                Create a patient account
               </Link>
+            </p>
+            <p className="mt-2 text-center text-[11px] text-slate-400">
+              Clinic staff accounts are provisioned by your branch or organization administrator.
             </p>
           </div>
         </div>
@@ -191,29 +181,46 @@ export default function LoginPage() {
 
       <div className="relative hidden overflow-hidden lg:block">
         <div className="green-gradient absolute inset-0" />
+        <div className="dot-grid absolute inset-0 opacity-20" />
         <div className="relative flex h-full flex-col justify-between p-12 xl:p-16">
-          <p className="text-xs font-semibold tracking-[0.14em] text-teal-100/80 uppercase">Doctor Tracker</p>
+          <p className="text-xs font-semibold tracking-[0.14em] text-teal-100/80 uppercase">CareGuid</p>
 
           <div className="max-w-md">
-            <h2 className="text-[38px] font-semibold leading-[1.1] tracking-tight text-white xl:text-[42px]">
-              Care that stays one step ahead.
+            <h2 className="text-[38px] leading-[1.1] font-semibold tracking-tight text-white xl:text-[42px]">
+              One platform for every care team.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-teal-50/85">
-              Coordinate patients, follow trusted doctors, and read reviewed health education from one calm, secure workspace.
+              Patients, doctors, reception, laboratory, accounts and branch leadership each get a focused workspace backed by
+              role-based access control.
             </p>
 
             <div className="mt-8 space-y-3 border-t border-white/15 pt-6 text-sm text-teal-50/90">
-              <p>Role-based access for admins, doctors, and patients</p>
-              <p>Care status tracking with a complete audit trail</p>
-              <p>Admin-reviewed medical articles, stored as plain text</p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-200" /> Role-based access for 8 distinct portals
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-200" /> Live appointment holds with double-booking protection
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-200" /> End-to-end diagnostic workflow with reviewed reports
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-200" /> Billing with idempotent payments and refund approvals
+              </p>
             </div>
           </div>
 
-          <p className="text-xs text-teal-100/70">
-            One account, scoped to your role automatically on sign in.
-          </p>
+          <p className="text-xs text-teal-100/70">One account, scoped to your role automatically on sign in.</p>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<FullPageLoader label="Loading sign in..." />}>
+      <LoginContent />
+    </Suspense>
   );
 }

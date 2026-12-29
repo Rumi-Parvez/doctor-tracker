@@ -1,13 +1,17 @@
-import { InfoPageShell } from "@/components/info-page-shell";
+import { InfoPageShell } from "@/components/public/info-page-shell";
 
 const sections = [
   {
     title: "Role-scoped access control",
-    body: "Patient records are accessible only to the patient, their explicitly assigned doctors, and platform administrators. Following a doctor never creates a clinical assignment or exposes private records.",
+    body: "Patient records are accessible only to the patient, the care team involved in their treatment, and authorized staff within the relevant branch. Following a doctor never creates a clinical assignment or exposes private records.",
   },
   {
     title: "Session security",
-    body: "Authentication uses httpOnly session cookies managed by Better Auth alongside server-side role verification on every API request. Suspended accounts are blocked immediately and active sessions are revoked.",
+    body: "Authentication uses httpOnly cookies managed by the server, with role and permission checks enforced on every API request. Suspended accounts are blocked immediately and cannot access the platform.",
+  },
+  {
+    title: "Branch isolation",
+    body: "Reception, laboratory, accounts and branch management accounts only see data for their assigned branch. Organization administrators can oversee all branches with a complete audit trail.",
   },
   {
     title: "Safe content storage",
@@ -15,7 +19,7 @@ const sections = [
   },
   {
     title: "Audit trails",
-    body: "Important administrative actions, profile updates, and care status changes are logged with actor identity and timestamp for accountability.",
+    body: "Important actions such as bookings, consultations, lab report approvals, payments, refunds and administrative changes are logged with the actor, timestamp and branch context for accountability.",
   },
 ];
 
@@ -23,7 +27,7 @@ export default function PrivacyPage() {
   return (
     <InfoPageShell
       title="Privacy Policy"
-      subtitle="How Doctor Tracker protects patient privacy, session credentials, and role-scoped records."
+      subtitle="How CareGuid protects patient privacy, session credentials and role-scoped records."
     >
       <div className="card-surface divide-y divide-slate-100">
         {sections.map((section) => (

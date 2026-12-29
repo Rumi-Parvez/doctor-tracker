@@ -3,93 +3,120 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Search, SlidersHorizontal, Users } from "lucide-react";
-import { PublicNavbar } from "@/components/public-navbar";
-import { PublicFooter } from "@/components/public-footer";
-import { DoctorCard } from "@/components/doctor-card";
+import { Search, Users } from "lucide-react";
+import { PublicShell, PublicPageHeader } from "@/components/public/public-shell";
+import { DoctorCard } from "@/components/public/doctor-card";
 import { EmptyState, Pagination, Select, Skeleton } from "@/components/ui-kit";
 import { useDebounce } from "@/hooks/use-debounce";
 import { apiFetch } from "@/lib/api";
-import { SPECIALIZATIONS } from "@/lib/constants";
-import type { Doctor } from "@/types";
+import type { Branch, Doctor, Specialization } from "@/types";
 
 export default function DoctorsPage() {
   const [search, setSearch] = useState("");
-  const [specialization, setSpecialization] = useState("");
-  const [sortBy, setSortBy] = useState("createdAt");
+  const [specializationId, setSpecializationId] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(search);
 
+  const specsQuery = useQuery({
+    queryKey: ["public", "specializations"],
+    queryFn: () => apiFetch<Specialization[]>("/public/specializations"),
+    staleTime: 5 * 60_000,
+  });
+  const branchesQuery = useQuery({
+    queryKey: ["public", "branches"],
+    queryFn: () => apiFetch<Branch[]>("/branches"),
+    staleTime: 5 * 60_000,
+  });
+
   const { data, isLoading } = useQuery({
-    queryKey: ["doctors", "public", { page, search: debouncedSearch, specialization, sortBy }],
+    queryKey: ["public", "doctors", { page, search: debouncedSearch, specializationId, branchId }],
     queryFn: () =>
       apiFetch<Doctor[]>("/doctors", {
-        query: { page, limit: 9, search: debouncedSearch, specialization, sortBy, sortOrder: sortBy === "fullName" ? "asc" : "desc" },
+        query: { page, limit: 9, search: debouncedSearch || undefined, specializationId: specializationId || undefined, branchId: branchId || undefined },
       }),
   });
 
   const doctors = data?.data || [];
   const meta = data?.meta;
+  const specs = specsQuery.data?.data || [];
+  const branches = branchesQuery.data?.data || [];
 
-  function updateFilter(setter: (value: string) => void, value: string) {
-    setter(value);
+  function reset() {
+    setSearch("");
+    setSpecializationId("");
+    setBranchId("");
     setPage(1);
   }
 
   return (
-    <div className="min-h-screen bg-[#f7fbfa]">
-      <PublicNavbar />
-
-      <section className="border-b border-slate-200/70 bg-white">
-        <div className="page-shell py-12 lg:py-14">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-[42px]">
-              Find a specialist who fits your care
-            </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500">
-              Browse profiles across cardiology, pediatrics, neurology, and more. Follow the doctors whose guidance you want to keep close.
-            </p>
+    <PublicShell>
+      <PublicPageHeader
+        eyebrow="Find a doctor"
+        title="Find a specialist who fits your care"
+        description="Browse doctors across cardiology, medicine, pediatrics, gynecology and more. Compare experience, consultation fees and branch availability before you book."
+      >
+        <div className="mx-auto mt-7 flex max-w-3xl flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-teal-900/5 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by doctor name, qualification or specialty..."
+              className="h-11 w-full rounded-xl border-0 bg-transparent pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+              aria-label="Search doctors"
+            />
           </div>
-
-          <div className="mx-auto mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-teal-900/5 sm:flex-row">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(event) => updateFilter(setSearch, event.target.value)}
-                placeholder="Search by doctor name, hospital, or specialization..."
-                className="h-11 w-full rounded-xl border-0 bg-transparent pr-3 pl-10 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                aria-label="Search doctors"
-              />
-            </div>
-            <div className="h-px bg-slate-100 sm:h-auto sm:w-px" />
-            <Select
-              value={specialization}
-              onChange={(event) => updateFilter(setSpecialization, event.target.value)}
-              className="h-11 border-0 bg-transparent shadow-none focus:ring-0 sm:w-48"
-              aria-label="Filter by specialization"
-            >
-              <option value="">All specializations</option>
-              {SPECIALIZATIONS.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </Select>
-          </div>
+          <div className="hidden h-auto w-px bg-slate-100 sm:block" />
+          <Select
+            value={specializationId}
+            onChange={(event) => {
+              setSpecializationId(event.target.value);
+              setPage(1);
+            }}
+            className="h-11 border-0 bg-transparent shadow-none focus:ring-0 sm:w-48"
+            aria-label="Filter by specialization"
+          >
+            <option value="">All specializations</option>
+            {specs.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+          <div className="hidden h-auto w-px bg-slate-100 sm:block" />
+          <Select
+            value={branchId}
+            onChange={(event) => {
+              setBranchId(event.target.value);
+              setPage(1);
+            }}
+            className="h-11 border-0 bg-transparent shadow-none focus:ring-0 sm:w-44"
+            aria-label="Filter by branch"
+          >
+            <option value="">All branches</option>
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </Select>
         </div>
-      </section>
+      </PublicPageHeader>
 
       <main className="page-shell py-10">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
             <span className="font-semibold text-slate-900">{meta?.total ?? 0}</span> doctor{(meta?.total ?? 0) === 1 ? "" : "s"} available
           </p>
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex"><SlidersHorizontal className="h-3.5 w-3.5" /> Sort</span>
-            <Select value={sortBy} onChange={(event) => updateFilter(setSortBy, event.target.value)} className="h-9 w-36 text-xs sm:w-40">
-              <option value="createdAt">Newest first</option>
-              <option value="fullName">Name A–Z</option>
-            </Select>
-          </div>
+          {(search || specializationId || branchId) && (
+            <button type="button" onClick={reset} className="text-xs font-semibold text-teal-700 hover:text-teal-900">
+              Clear filters
+            </button>
+          )}
         </div>
 
         {isLoading ? (
@@ -113,7 +140,7 @@ export default function DoctorsPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {doctors.map((doctor) => (
-                <DoctorCard key={doctor._id} doctor={doctor} />
+                <DoctorCard key={doctor.id} doctor={doctor} />
               ))}
             </div>
             {meta ? (
@@ -127,17 +154,9 @@ export default function DoctorsPage() {
             <EmptyState
               icon={Users}
               title="No doctors match your search"
-              description="Try a different name or clear the specialization filter to see all available doctors."
+              description="Try a different name or clear the filters to see all available doctors."
               action={
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch("");
-                    setSpecialization("");
-                    setPage(1);
-                  }}
-                  className="text-sm font-semibold text-teal-700 hover:text-teal-900"
-                >
+                <button type="button" onClick={reset} className="text-sm font-semibold text-teal-700 hover:text-teal-900">
                   Clear filters
                 </button>
               }
@@ -146,15 +165,13 @@ export default function DoctorsPage() {
         )}
 
         <div className="mt-10 rounded-2xl border border-teal-100 bg-teal-50/50 p-5 text-center">
-          <p className="text-sm font-semibold text-teal-900">Looking for care guidance instead?</p>
-          <p className="mt-1 text-xs text-teal-800/70">Browse reviewed health articles written by our doctors.</p>
+          <p className="text-sm font-semibold text-teal-900">Looking for health guidance instead?</p>
+          <p className="mt-1 text-xs text-teal-800/70">Browse doctor-reviewed articles in our health library.</p>
           <Link href="/articles" className="mt-3 inline-flex text-xs font-semibold text-teal-700 underline-offset-4 hover:underline">
             Visit the health library →
           </Link>
         </div>
       </main>
-
-      <PublicFooter />
-    </div>
+    </PublicShell>
   );
 }
