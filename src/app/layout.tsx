@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CareGuid | Healthcare & Diagnostic Center",
-    template: "%s | CareGuid",
+    default: "CarePoint | Healthcare & Diagnostic Center",
+    template: "%s | CarePoint",
   },
   description:
-    "CareGuid Healthcare & Diagnostic Center - book doctor appointments across branches, access laboratory reports, pay bills and manage care from one connected platform.",
+    "CarePoint Healthcare & Diagnostic Center - book doctor appointments across branches, access laboratory reports, invoices, and manage care from one connected platform.",
   icons: {
     icon: "/favicon.ico",
   },

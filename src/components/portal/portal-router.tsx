@@ -8,6 +8,7 @@ import { FullPageLoader, PageHeader } from "@/components/ui-kit";
 import { ArticlesWorkspace } from "@/components/portal/article-workspace";
 import { AnalyticsDashboard } from "@/components/portal/analytics-dashboard";
 import { AppointmentsWorkspace } from "@/components/portal/appointments-workspace";
+import { AssistantWorkspace } from "@/components/portal/assistant-workspace";
 import { AuditWorkspace } from "@/components/portal/audit-workspace";
 import { BookingWizard } from "@/components/portal/booking-wizard";
 import { BranchSettingsWorkspace, BranchesAdminWorkspace } from "@/components/portal/branches-workspace";
@@ -55,6 +56,13 @@ function BookingSection({ mode }: { mode: "patient" | "staff" }) {
 
 function renderSection(role: Role, section: string): ReactNode {
   if (section === "dashboard") return <PortalHome role={role} />;
+  if (section === "assistant") {
+    return (
+      <Suspense fallback={<FullPageLoader label="Loading AI Assistant..." />}>
+        <AssistantWorkspace />
+      </Suspense>
+    );
+  }
   if (section === "profile") return <ProfileWorkspace />;
 
   switch (section) {

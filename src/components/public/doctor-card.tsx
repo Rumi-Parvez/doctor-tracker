@@ -36,7 +36,7 @@ export function DoctorCard({ doctor }: { doctor: Doctor }) {
       </div>
 
       <p className="mt-3 line-clamp-2 flex-1 text-xs leading-relaxed text-slate-500">
-        {doctor.bio || "Dedicated specialist providing patient-centred care at CareGuid."}
+        {doctor.bio || "Dedicated specialist providing patient-centred care at CarePoint."}
       </p>
 
       {branches.length ? (

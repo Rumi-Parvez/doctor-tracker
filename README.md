@@ -12,8 +12,8 @@ Built with Next.js, React, TypeScript, and MongoDB-powered backend services, Doc
 
 | Resource            | URL                                                                   |
 | ------------------- | --------------------------------------------------------------------- |
-| Live Frontend       | [Doctor Tracker](https://doctor-tracker-xi-seven.vercel.app/)         |
-| Live Backend        | [Doctor Tracker API](https://doctor-tracker-server-steel.vercel.app/) |
+| Live Frontend       | [Doctor Tracker](carepoint-three-pi.vercel.app)         |
+| Live Backend        | [Doctor Tracker API](carepointserver.vercel.app) |
 | Frontend Repository | [GitHub](https://github.com/Rumi-Parvez/doctor-tracker)               |
 | Backend Repository  | [GitHub](https://github.com/Rumi-Parvez/doctor-tracker-server)        |
 
@@ -715,13 +715,13 @@ The application is deployed using Vercel.
 
 Live URL:
 
-[https://doctor-tracker-xi-seven.vercel.app/](https://doctor-tracker-xi-seven.vercel.app/)
+[carepoint-three-pi.vercel.app](carepoint-three-pi.vercel.app)
 
 ### Backend Deployment
 
 Live URL:
 
-[https://doctor-tracker-server-steel.vercel.app/](https://doctor-tracker-server-steel.vercel.app/)
+[carepointserver.vercel.app](carepointserver.vercel.app)
 
 ### Deployment Configuration
 

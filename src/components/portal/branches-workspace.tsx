@@ -214,7 +214,7 @@ export function BranchesAdminWorkspace() {
       <PageHeader
         eyebrow="Organization"
         title="Branches"
-        description="Create and manage CareGuid branches. Each branch keeps its own staff, doctor assignments, schedules, appointments, invoices and audit history."
+        description="Create and manage CarePoint branches. Each branch keeps its own staff, doctor assignments, schedules, appointments, invoices and audit history."
         actions={
           <Button
             onClick={() => {
@@ -297,30 +297,34 @@ export function BranchesAdminWorkspace() {
                     ) : null}
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
-                      <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                        <Users className="h-3 w-3" /> Staff
+                  <div className="mt-4 grid grid-cols-2 gap-2.5">
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <Users className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                        <span className="truncate">Staff</span>
                       </p>
-                      <p className="mt-0.5 text-sm font-semibold text-slate-900">{counts?.staff ?? 0}</p>
+                      <p className="mt-1 text-base font-semibold text-slate-900">{counts?.staff ?? 0}</p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
-                      <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                        <Stethoscope className="h-3 w-3" /> Doctors
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <Stethoscope className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                        <span className="truncate">Doctors</span>
                       </p>
-                      <p className="mt-0.5 text-sm font-semibold text-slate-900">{counts?.doctorAssignments ?? 0}</p>
+                      <p className="mt-1 text-base font-semibold text-slate-900">{counts?.doctorAssignments ?? 0}</p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
-                      <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                        <CalendarDays className="h-3 w-3" /> Appointments
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <CalendarDays className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                        <span className="truncate">Appointments</span>
                       </p>
-                      <p className="mt-0.5 text-sm font-semibold text-slate-900">{counts?.appointments ?? 0}</p>
+                      <p className="mt-1 text-base font-semibold text-slate-900">{counts?.appointments ?? 0}</p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
-                      <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                        <ReceiptText className="h-3 w-3" /> Invoices
+                    <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <ReceiptText className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                        <span className="truncate">Invoices</span>
                       </p>
-                      <p className="mt-0.5 text-sm font-semibold text-slate-900">{counts?.invoices ?? 0}</p>
+                      <p className="mt-1 text-base font-semibold text-slate-900">{counts?.invoices ?? 0}</p>
                     </div>
                   </div>
 

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   Building2,
   CalendarCheck2,
   CheckCircle2,
@@ -96,7 +97,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 soft-mint" />
         <div className="dot-grid pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-60 [mask-image:linear-gradient(to_left,black,transparent)] lg:block" />
-        <div className="page-shell relative grid items-center gap-12 py-14 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
+        <div className="page-shell relative grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:py-20">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200/70 bg-white/80 px-3 py-1 text-[11px] font-semibold tracking-wide text-teal-800 shadow-sm backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" /> One connected healthcare network
@@ -106,7 +107,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600">
               Book doctor consultations, complete diagnostic tests, follow reviewed lab reports and manage payments across
-              all CareGuid branches — from one calm, secure platform.
+              all CarePoint branches — from one calm, secure platform.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link href="/book" className={buttonClasses("primary", "lg")}>
@@ -116,7 +117,7 @@ export default function HomePage() {
                 <Stethoscope className="h-4 w-4" /> Find a doctor
               </Link>
             </div>
-            <div className="mt-8 grid max-w-lg grid-cols-3 gap-3">
+            <div className="mt-8 grid max-w-lg grid-cols-1 gap-3 min-[400px]:grid-cols-3">
               <Stat value={`${doctorCount}+`} label="Specialist doctors" />
               <Stat value={`${testCount || 20}+`} label="Diagnostic tests" />
               <Stat value={`${branches.length || 3}`} label="Care branches" />
@@ -162,7 +163,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                   <Clock3 className="h-4 w-4 text-teal-600" />
                   <p className="mt-2 text-xs font-semibold text-slate-800">Real-time availability</p>
@@ -180,7 +181,7 @@ export default function HomePage() {
       </section>
 
       {/* Services */}
-      <section className="page-shell py-16">
+      <section className="page-shell py-12 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-semibold tracking-[0.16em] text-teal-700 uppercase">What we offer</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">Complete care under one roof</h2>
@@ -242,7 +243,7 @@ export default function HomePage() {
       ) : null}
 
       {/* Featured doctors */}
-      <section className="page-shell py-16">
+      <section className="page-shell py-12 sm:py-16">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.16em] text-teal-700 uppercase">Our specialists</p>
@@ -309,7 +310,7 @@ export default function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="page-shell py-16">
+      <section className="page-shell py-12 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-semibold tracking-[0.16em] text-teal-700 uppercase">How it works</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">From booking to report in four steps</h2>
@@ -346,7 +347,7 @@ export default function HomePage() {
       </section>
 
       {/* Branches */}
-      <section className="page-shell py-16">
+      <section className="page-shell py-12 sm:py-16">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.16em] text-teal-700 uppercase">Our branches</p>
@@ -387,6 +388,66 @@ export default function HomePage() {
               </Link>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* CarePoint AI Support Section */}
+      <section className="border-t border-slate-200/70 bg-white py-12 sm:py-16">
+        <div className="page-shell grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-teal-800 uppercase ring-1 ring-teal-200/70">
+              <Sparkles className="h-3.5 w-3.5" /> 24/7 AI Digital Help Desk
+            </span>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900">
+              Meet <span className="text-gradient">CarePoint AI</span> Support
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+              Get instant, formatted guidance tailored to your role — from booking appointments and understanding lab report
+              pipelines to printing verified invoices and managing branch operations.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/assistant" className={buttonClasses("primary", "lg")}>
+                <Bot className="h-4 w-4" /> Open AI Support Chat
+              </Link>
+              <Link href="/care-guide" className={buttonClasses("outline", "lg")}>
+                Patient care guide
+              </Link>
+            </div>
+          </div>
+
+          <div className="card-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="green-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
+                  <Bot className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">Ask anything about CarePoint</p>
+                  <p className="text-[11px] text-slate-400">Powered by Google GenAI · Role-aware answers</p>
+                </div>
+              </div>
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
+                Online
+              </span>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              {[
+                "How do I book a doctor appointment?",
+                "Where are CarePoint branches located and what are the opening hours?",
+                "How do diagnostic tests and lab reports work?",
+                "What payment methods and refund policies are supported?",
+              ].map((question) => (
+                <Link
+                  key={question}
+                  href={`/assistant?q=${encodeURIComponent(question)}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 text-xs font-medium text-slate-700 transition hover:border-teal-300 hover:bg-teal-50/60 hover:text-teal-900"
+                >
+                  <span>{question}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 

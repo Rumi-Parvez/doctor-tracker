@@ -6,9 +6,12 @@ import {
   Banknote,
   CheckCircle2,
   FilePlus2,
+  HeartPulse,
   Pencil,
   Plus,
+  Printer,
   ReceiptText,
+  ShieldCheck,
   Trash2,
   Undo2,
   Wallet,
@@ -328,6 +331,11 @@ export function InvoicesWorkspace({
             <Button variant="outline" onClick={() => setDetailId(null)}>
               Close
             </Button>
+            {detail ? (
+              <Button variant="outline" onClick={() => window.print()}>
+                <Printer /> Print / Save PDF
+              </Button>
+            ) : null}
             {canManage && detail && detail.status !== "CANCELLED" && detail.payments && detail.payments.length === 0 ? (
               <Button variant="soft" onClick={() => setEditInvoice(detail)}>
                 <Pencil /> Edit invoice
@@ -568,72 +576,130 @@ function invalidateInvoices(queryClient: ReturnType<typeof useQueryClient>) {
 }
 
 function InvoiceDetailBody({ invoice }: { invoice: Invoice }) {
+  const isPaid = invoice.status === "PAID";
+  const lastReceiver = invoice.payments?.[0]?.receivedBy?.fullName || "CarePoint Accounts Desk";
+  const appointmentRef = invoice.appointment?.appointmentCode;
+  const orderRef = invoice.order?.orderCode;
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Info label="Patient" value={invoice.patient?.user?.fullName || "—"} />
-        <Info label="Branch" value={invoice.branch?.name || "—"} />
-        <Info label="Issued" value={formatDateTime(invoice.createdAt)} />
-        <Info label="Status" value={<StatusBadge status={invoice.status} />} />
+    <div id="carepoint-printable-invoice" className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6">
+      {/* Official Letterhead */}
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+            <HeartPulse className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="text-lg font-bold tracking-tight text-slate-900">
+              Care<span className="text-teal-600">Point</span> Healthcare &amp; Diagnostic Center
+            </p>
+            <p className="text-xs text-slate-500">
+              {invoice.branch?.name ? `${invoice.branch.name} Branch` : "Connected Care Network"}
+              {invoice.branch?.code ? ` · ${invoice.branch.code}` : ""}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Official Online Tax Invoice &amp; Clinical Payment Receipt
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <span className="font-mono text-xs font-semibold text-teal-800">{invoice.invoiceNumber}</span>
+          <StatusBadge status={invoice.status} />
+          <p className="text-[11px] text-slate-400">Issued: {formatDateTime(invoice.createdAt)}</p>
+        </div>
       </div>
-      {invoice.appointment || invoice.order ? (
+
+      {/* Patient & Reference Summary */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Info label="Billed to (Patient)" value={invoice.patient?.user?.fullName || "—"} />
+        <Info label="Patient ID" value={<span className="font-mono text-xs">{invoice.patient?.patientCode || "—"}</span>} />
+        <Info label="Branch" value={invoice.branch?.name || "—"} />
+        <Info
+          label="Verification Status"
+          value={
+            <span className={`inline-flex items-center gap-1 text-xs font-semibold ${isPaid ? "text-emerald-700" : "text-amber-700"}`}>
+              <ShieldCheck className="h-3.5 w-3.5" /> {isPaid ? "Settled & Verified" : "Pending Settlement"}
+            </span>
+          }
+        />
+      </div>
+
+      {appointmentRef || orderRef ? (
         <div className="flex flex-wrap gap-2">
-          {invoice.appointment ? <Badge tone="teal">Appointment {invoice.appointment.appointmentCode}</Badge> : null}
-          {invoice.order ? <Badge tone="blue">Lab order {invoice.order.orderCode}</Badge> : null}
+          {appointmentRef ? <Badge tone="teal">Consultation Ref: {appointmentRef}</Badge> : null}
+          {orderRef ? <Badge tone="blue">Diagnostic Order: {orderRef}</Badge> : null}
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-100">
-        <Table className="min-w-[520px]">
+      {/* Itemized Services Table */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80">
+        <Table className="min-w-[500px]">
           <THead>
             <TR>
-              <TH>Description</TH>
+              <TH>Service / Description</TH>
               <TH className="text-right">Qty</TH>
               <TH className="text-right">Unit price</TH>
-              <TH className="text-right">Total</TH>
+              <TH className="text-right">Line total</TH>
             </TR>
           </THead>
           <TBody>
             {(invoice.items || []).map((item, index) => (
               <TR key={item.id || index}>
-                <TD>{item.description}</TD>
+                <TD className="font-medium text-slate-800">{item.description}</TD>
                 <TD className="text-right">{item.quantity}</TD>
                 <TD className="text-right">{formatMoney(item.unitPrice)}</TD>
-                <TD className="text-right font-medium text-slate-800">{formatMoney(item.total ?? Number(item.quantity) * Number(item.unitPrice))}</TD>
+                <TD className="text-right font-semibold text-slate-900">
+                  {formatMoney(item.total ?? Number(item.quantity) * Number(item.unitPrice))}
+                </TD>
               </TR>
             ))}
           </TBody>
         </Table>
-        <div className="ml-auto w-full max-w-xs space-y-1 border-t border-slate-100 bg-slate-50/70 p-4 text-sm">
-          <div className="flex justify-between text-slate-600">
-            <span>Subtotal</span>
-            <span>{formatMoney(invoice.subtotal)}</span>
+        <div className="flex flex-col justify-between gap-4 border-t border-slate-200/80 bg-slate-50/70 p-4 sm:flex-row sm:items-end">
+          <div className="max-w-sm space-y-1 text-[11px] leading-relaxed text-slate-500">
+            <p className="font-semibold text-slate-700">Doctor &amp; Care Instructions</p>
+            <p>
+              • Bring this digital receipt or patient ID during follow-up visits and sample collection.
+            </p>
+            <p>
+              • Lab reports are released online under <strong>Patient Portal → Lab Reports</strong> after specialist review.
+            </p>
+            <p>
+              • For medication changes, fasting prep, or urgent symptoms, contact your branch desk directly.
+            </p>
           </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Discount</span>
-            <span>-{formatMoney(invoice.discount)}</span>
-          </div>
-          <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold text-slate-900">
-            <span>Total</span>
-            <span>{formatMoney(invoice.total)}</span>
-          </div>
-          <div className="flex justify-between text-emerald-700">
-            <span>Paid</span>
-            <span>{formatMoney(invoice.paidAmount)}</span>
-          </div>
-          <div className="flex justify-between font-semibold text-amber-700">
-            <span>Balance due</span>
-            <span>{formatMoney(invoice.balance)}</span>
+          <div className="w-full space-y-1.5 text-sm sm:max-w-xs">
+            <div className="flex justify-between text-slate-600">
+              <span>Subtotal</span>
+              <span>{formatMoney(invoice.subtotal)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Discount</span>
+              <span>-{formatMoney(invoice.discount)}</span>
+            </div>
+            <div className="flex justify-between border-t border-slate-300/70 pt-1.5 font-semibold text-slate-900">
+              <span>Net Total</span>
+              <span>{formatMoney(invoice.total)}</span>
+            </div>
+            <div className="flex justify-between text-emerald-700">
+              <span>Amount Paid</span>
+              <span className="font-semibold">{formatMoney(invoice.paidAmount)}</span>
+            </div>
+            <div className="flex justify-between font-semibold text-amber-700">
+              <span>Balance Due</span>
+              <span>{formatMoney(invoice.balance)}</span>
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Payment Ledger */}
       <div>
         <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <Wallet className="h-4 w-4 text-teal-600" /> Payments
+          <Wallet className="h-4 w-4 text-teal-600" /> Payment History
         </h4>
         {invoice.payments?.length ? (
-          <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100">
+          <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80">
             {invoice.payments.map((payment) => (
               <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-xs">
                 <div>
@@ -660,7 +726,7 @@ function InvoiceDetailBody({ invoice }: { invoice: Invoice }) {
           <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <Undo2 className="h-4 w-4 text-teal-600" /> Refunds
           </h4>
-          <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100">
+          <div className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80">
             {invoice.refunds.map((refund) => (
               <div key={refund.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-xs">
                 <div>
@@ -676,6 +742,31 @@ function InvoiceDetailBody({ invoice }: { invoice: Invoice }) {
           </div>
         </div>
       ) : null}
+
+      {/* Digital Signatures & Stamp */}
+      <div className="grid gap-6 border-t border-dashed border-slate-200 pt-5 sm:grid-cols-2">
+        <div>
+          <div className="flex h-12 items-end border-b border-slate-300 pb-1">
+            <span className="font-serif text-lg italic tracking-wide text-teal-800">Attending Physician</span>
+          </div>
+          <p className="mt-1.5 text-xs font-semibold text-slate-800">Authorized Medical Officer</p>
+          <p className="text-[11px] text-slate-400">CarePoint Clinical Services · Digital Sign-off</p>
+        </div>
+        <div>
+          <div className="flex h-12 items-end justify-between border-b border-slate-300 pb-1">
+            <span className="font-serif text-base italic text-slate-700">{lastReceiver}</span>
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase ${
+                isPaid ? "border-emerald-600 text-emerald-700" : "border-amber-500 text-amber-700"
+              }`}
+            >
+              {isPaid ? "PAID" : invoice.status}
+            </span>
+          </div>
+          <p className="mt-1.5 text-xs font-semibold text-slate-800">Reception &amp; Accounts Desk</p>
+          <p className="text-[11px] text-slate-400">Electronic Receipt · No physical stamp required</p>
+        </div>
+      </div>
     </div>
   );
 }

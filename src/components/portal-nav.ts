@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Bot,
   Building2,
   CalendarDays,
   CalendarOff,
@@ -63,7 +64,10 @@ const PATIENT_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/patient/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/patient/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/patient/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -94,7 +98,10 @@ const DOCTOR_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/doctor/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/doctor/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/doctor/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -122,7 +129,10 @@ const RECEPTION_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/reception/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/reception/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/reception/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -137,7 +147,10 @@ const LAB_TECH_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/lab-technician/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/lab-technician/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/lab-technician/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -152,7 +165,10 @@ const LAB_REVIEWER_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/lab-reviewer/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/lab-reviewer/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/lab-reviewer/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -168,7 +184,10 @@ const ACCOUNTANT_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/accountant/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/accountant/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/accountant/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -208,7 +227,10 @@ const MANAGER_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/manager/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/manager/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/manager/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -254,7 +276,10 @@ const ADMIN_NAV: NavGroup[] = [
   },
   {
     label: "Account",
-    items: [{ href: "/admin/profile", label: "Profile & security", icon: UserRound }],
+    items: [
+      { href: "/admin/assistant", label: "AI Support Chat", icon: Bot },
+      { href: "/admin/profile", label: "Profile & security", icon: UserRound },
+    ],
   },
 ];
 
@@ -282,7 +307,7 @@ export const ROLE_PORTAL_LABEL: Record<Role, string> = {
 
 export function notificationHref(role: Role, notification: NotificationItem): string {
   const type = (notification.type || "").toUpperCase();
-  const base = `/${role === "SUPER_ADMIN" ? "admin" : role === "BRANCH_MANAGER" ? "manager" : role === "RECEPTIONIST" ? "reception" : role === "LAB_TECHNICIAN" ? "lab-technician" : role === "LAB_REVIEWER" ? "lab-reviewer" : role === "ACCOUNTANT" ? "accountant" : "patient"}`;
+  const base = `/${role === "SUPER_ADMIN" ? "admin" : role === "BRANCH_MANAGER" ? "manager" : role === "DOCTOR" ? "doctor" : role === "RECEPTIONIST" ? "reception" : role === "LAB_TECHNICIAN" ? "lab-technician" : role === "LAB_REVIEWER" ? "lab-reviewer" : role === "ACCOUNTANT" ? "accountant" : "patient"}`;
   if (role === "PATIENT") {
     if (type === "LAB") return base + "/reports";
     if (type === "BILLING") return base + "/invoices";

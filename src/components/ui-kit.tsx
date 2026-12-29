@@ -516,14 +516,35 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("h-5 w-5 animate-spin text-teal-600", className)} />;
 }
 
-export function FullPageLoader({ label = "Loading your workspace..." }: { label?: string }) {
+export function FullPageLoader({
+  label = "Loading your workspace...",
+  fullScreen = false,
+}: {
+  label?: string;
+  fullScreen?: boolean;
+}) {
   return (
-    <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-3 text-slate-500">
-      <div className="relative flex h-12 w-12 items-center justify-center">
-        <span className="absolute inset-0 rounded-2xl bg-teal-100 animate-pulse-soft" />
-        <Spinner className="relative h-5 w-5" />
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "flex w-full flex-col items-center justify-center gap-4 bg-[#f6faf9] px-4 text-slate-600",
+        fullScreen ? "fixed inset-0 z-[90] min-h-dvh" : "min-h-[60vh]"
+      )}
+    >
+      <div className="relative flex h-16 w-16 items-center justify-center">
+        <span className="absolute inset-0 rounded-2xl bg-teal-100/80 animate-pulse-soft" />
+        <span className="absolute -inset-1.5 rounded-[20px] border-2 border-teal-500/20 border-t-teal-600 animate-spin" />
+        <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-teal-700 text-lg font-bold text-white shadow-sm">
+          C
+        </span>
       </div>
-      <p className="text-sm">{label}</p>
+      <div className="text-center">
+        <p className="text-sm font-semibold tracking-tight text-slate-900">
+          Care<span className="text-teal-600">Point</span>
+        </p>
+        <p className="mt-1 text-xs text-slate-500">{label}</p>
+      </div>
     </div>
   );
 }

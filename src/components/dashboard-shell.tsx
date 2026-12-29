@@ -6,13 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, LogOut, Menu, ShieldCheck, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
+
 import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { ROLE_NAV, ROLE_PORTAL_LABEL, notificationHref } from "@/components/portal-nav";
 import { Avatar, FullPageLoader, buttonClasses } from "@/components/ui-kit";
+import { useSocketEvents } from "@/hooks/use-socket";
 import { api, apiFetch } from "@/lib/api";
 import { cn, roleHome, roleLabel, timeAgo } from "@/lib/utils";
-import { useSocketEvents } from "@/hooks/use-socket";
 import type { NotificationItem, Role } from "@/types";
 
 export function DashboardShell({ role, children }: { role: Role; children: ReactNode }) {
@@ -89,7 +90,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
     return <FullPageLoader label="Preparing your workspace..." />;
   }
 
-  const profileHref = `/${role === "SUPER_ADMIN" ? "admin" : role === "BRANCH_MANAGER" ? "manager" : role === "RECEPTIONIST" ? "reception" : role === "LAB_TECHNICIAN" ? "lab-technician" : role === "LAB_REVIEWER" ? "lab-reviewer" : role === "ACCOUNTANT" ? "accountant" : "patient"}/profile`;
+  const profileHref = `/${role === "SUPER_ADMIN" ? "admin" : role === "BRANCH_MANAGER" ? "manager" : role === "DOCTOR" ? "doctor" : role === "RECEPTIONIST" ? "reception" : role === "LAB_TECHNICIAN" ? "lab-technician" : role === "LAB_REVIEWER" ? "lab-reviewer" : role === "ACCOUNTANT" ? "accountant" : "patient"}/profile`;
 
   async function handleLogout() {
     await logout();
@@ -106,7 +107,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   const sidebar = (
     <div className="flex h-full flex-col bg-white">
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
-        <Logo href={roleHome(role)} />
+        <Logo/>
         <button
           type="button"
           className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden"
@@ -185,7 +186,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-slate-900">{activeItem?.label || "Workspace"}</p>
               <p className="hidden truncate text-[11px] text-slate-400 sm:block">
-                CareGuid Healthcare &amp; Diagnostic Center · {user.branch?.name || "All branches"}
+                CarePoint Healthcare &amp; Diagnostic Center · {user.branch?.name || "All branches"}
               </p>
             </div>
           </div>
@@ -305,7 +306,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] px-4 pt-5 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pb-12">{children}</main>
       </div>
     </div>
   );

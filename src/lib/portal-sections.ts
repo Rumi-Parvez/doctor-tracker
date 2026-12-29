@@ -2,12 +2,12 @@ import type { Role } from "@/types";
 
 /** Sections available under each role's portal URL prefix (e.g. /patient/[section]). */
 export const ROLE_SECTIONS: Record<Role, readonly string[]> = {
-  PATIENT: ["dashboard", "book", "appointments", "queue", "reports", "invoices", "following", "notifications", "profile"],
-  DOCTOR: ["dashboard", "appointments", "queue", "consultations", "patients", "lab-orders", "schedule", "articles", "analytics", "profile"],
-  RECEPTIONIST: ["dashboard", "appointments", "book", "queue", "display", "patients", "lab-orders", "invoices", "profile"],
-  LAB_TECHNICIAN: ["dashboard", "orders", "reports", "profile"],
-  LAB_REVIEWER: ["dashboard", "review", "orders", "profile"],
-  ACCOUNTANT: ["dashboard", "invoices", "refunds", "analytics", "profile"],
+  PATIENT: ["dashboard", "book", "appointments", "queue", "reports", "invoices", "following", "notifications", "assistant", "profile"],
+  DOCTOR: ["dashboard", "appointments", "queue", "consultations", "patients", "lab-orders", "schedule", "articles", "analytics", "assistant", "profile"],
+  RECEPTIONIST: ["dashboard", "appointments", "book", "queue", "display", "patients", "lab-orders", "invoices", "assistant", "profile"],
+  LAB_TECHNICIAN: ["dashboard", "orders", "reports", "assistant", "profile"],
+  LAB_REVIEWER: ["dashboard", "review", "orders", "assistant", "profile"],
+  ACCOUNTANT: ["dashboard", "invoices", "refunds", "analytics", "assistant", "profile"],
   BRANCH_MANAGER: [
     "dashboard",
     "analytics",
@@ -22,6 +22,7 @@ export const ROLE_SECTIONS: Record<Role, readonly string[]> = {
     "articles",
     "audit",
     "settings",
+    "assistant",
     "profile",
   ],
   SUPER_ADMIN: [
@@ -41,6 +42,7 @@ export const ROLE_SECTIONS: Record<Role, readonly string[]> = {
     "catalog",
     "specializations",
     "audit",
+    "assistant",
     "profile",
   ],
 };

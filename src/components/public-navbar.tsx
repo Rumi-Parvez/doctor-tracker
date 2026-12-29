@@ -17,6 +17,7 @@ const links = [
   { href: "/diagnostics", label: "Diagnostics" },
   { href: "/articles", label: "Health articles" },
   { href: "/branches", label: "Branches" },
+  { href: "/assistant", label: "AI Support" },
   { href: "/contact", label: "Contact" },
 ];
 

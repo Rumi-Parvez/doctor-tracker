@@ -16,17 +16,16 @@ export function Logo({
 }) {
   return (
     <Link
-      href={href}
+      href='/'
       className={cn("inline-flex items-center gap-2.5", className)}
-      aria-label="CareGuid home"
+      aria-label="CarePoint home"
     >
-      
+     
       {!compact ? (
         <span className="leading-tight">
-          <span className={cn("block text-[20px] font-bold tracking-tight", light ? "text-white" : "text-slate-900")}>
-            Care<span className="text-teal-600">Guid</span>
+          <span className={cn("block text-[19px] font-bold tracking-tight", light ? "text-white" : "text-slate-900")}>
+            Care<span className={light ? "text-teal-200" : "text-teal-600"}>Point</span>
           </span>
-         
         </span>
       ) : null}
     </Link>

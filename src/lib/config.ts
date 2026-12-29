@@ -12,4 +12,4 @@ export const SOCKET_URL = trimSlash(process.env.NEXT_PUBLIC_SOCKET_URL || "http:
 export const BACKEND_API_URL = trimSlash(process.env.BACKEND_API_URL || "http://localhost:5000/api/v1");
 
 export const AUTH_COOKIE = "dt_token";
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CareGuid";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "CarePoint";
