@@ -210,10 +210,13 @@
     visibility: hidden;
   }
   #carepoint-printable-invoice,
-  #carepoint-printable-invoice * {
+  #carepoint-printable-invoice *,
+  #carepoint-printable-prescription,
+  #carepoint-printable-prescription * {
     visibility: visible;
   }
-  #carepoint-printable-invoice {
+  #carepoint-printable-invoice,
+  #carepoint-printable-prescription {
     position: fixed;
     inset: 0;
     z-index: 99999;

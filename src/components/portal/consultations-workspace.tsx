@@ -5,9 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarCheck2,
   ClipboardList,
+  Download,
   FileText,
   FlaskConical,
+  HeartPulse,
   Pencil,
+  Printer,
   Search,
   Stethoscope,
   UserRound,
@@ -16,6 +19,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { QueryState } from "@/components/feedback";
 import { StatusBadge } from "@/components/status-badge";
+import { DocumentVerificationCodes } from "@/components/document-codes";
 import {
   Avatar,
   Badge,
@@ -42,6 +46,38 @@ interface ConsultationEditState {
   followUpDate: string;
 }
 
+function downloadPrescriptionFile(detail: Consultation) {
+  const rxCode = detail.appointment?.appointmentCode || `RX-${detail.id.slice(0, 8).toUpperCase()}`;
+  const lines = [
+    "CAREPOINT HEALTHCARE & DIAGNOSTIC CENTER",
+    "Digital Medical Prescription (Rx)",
+    "========================================",
+    `Rx Code    : ${rxCode}`,
+    `Date       : ${formatDateTime(detail.createdAt)}`,
+    `Branch     : ${detail.appointment?.branch?.name || "-"}`,
+    `Doctor     : Dr. ${detail.doctor?.user?.fullName || "-"} (${detail.doctor?.specialization?.name || "Specialist"})`,
+    `Patient    : ${detail.patient?.user?.fullName || "-"} (${detail.patient?.patientCode || "-"})`,
+    "----------------------------------------",
+    `Symptoms   : ${detail.symptoms || "Not recorded"}`,
+    `Diagnosis  : ${detail.diagnosis || "Not recorded"}`,
+    "----------------------------------------",
+    "Rx / CLINICAL NOTES & MEDICATIONS:",
+    detail.notes || "No additional notes.",
+    "----------------------------------------",
+    `Follow-up  : ${detail.followUpDate ? formatDate(detail.followUpDate) : "Not scheduled"}`,
+    `Advice     : ${detail.followUpInstructions || "Follow standard doctor advice."}`,
+    "========================================",
+    `Digitally signed by Dr. ${detail.doctor?.user?.fullName || "Attending Physician"}`,
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${rxCode}-prescription.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function ConsultationDetailModal({
   consultationId,
   canEdit,
@@ -53,6 +89,7 @@ function ConsultationDetailModal({
 }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [rxView, setRxView] = useState(false);
   const [form, setForm] = useState<ConsultationEditState>({ symptoms: "", diagnosis: "", notes: "", followUpInstructions: "", followUpDate: "" });
 
   const detailQuery = useQuery({
@@ -104,9 +141,10 @@ function ConsultationDetailModal({
       open={Boolean(consultationId)}
       onClose={() => {
         setEditing(false);
+        setRxView(false);
         onClose();
       }}
-      title={editing ? "Edit consultation record" : "Consultation details"}
+      title={editing ? "Edit consultation record" : rxView ? "Digital Prescription (Rx)" : "Consultation details"}
       description={detail ? `${detail.appointment?.appointmentCode || ""} · ${formatDateTime(detail.createdAt)}` : undefined}
       size="xl"
       footer={
@@ -119,8 +157,25 @@ function ConsultationDetailModal({
               Save changes
             </Button>
           </>
+        ) : rxView && detail ? (
+          <>
+            <Button variant="outline" onClick={() => setRxView(false)}>
+              Back to record
+            </Button>
+            <Button variant="outline" onClick={() => downloadPrescriptionFile(detail)}>
+              <Download /> Download Rx
+            </Button>
+            <Button onClick={() => window.print()}>
+              <Printer /> Print / Save PDF
+            </Button>
+          </>
         ) : (
           <>
+            {detail ? (
+              <Button variant="soft" onClick={() => setRxView(true)}>
+                <FileText /> Digital Prescription (Rx)
+              </Button>
+            ) : null}
             {canEdit && detail ? (
               <Button variant="outline" onClick={() => startEditing(detail)}>
                 <Pencil /> Edit record
@@ -130,6 +185,7 @@ function ConsultationDetailModal({
               variant={canEdit && detail ? "primary" : "outline"}
               onClick={() => {
                 setEditing(false);
+                setRxView(false);
                 onClose();
               }}
             >
@@ -171,6 +227,121 @@ function ConsultationDetailModal({
               <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-800">
                 Changes are recorded in the audit trail as a consultation update. Diagnosis cannot be left empty.
               </p>
+            </div>
+          ) : rxView ? (
+            <div id="carepoint-printable-prescription" className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6">
+              {/* Official Prescription Letterhead */}
+              <div className="flex flex-col justify-between gap-4 border-b-2 border-teal-700 pb-4 sm:flex-row sm:items-start">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+                    <HeartPulse className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <p className="text-lg font-bold tracking-tight text-slate-900">
+                      Care<span className="text-teal-600">Point</span> Healthcare &amp; Diagnostic Center
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {detail.appointment?.branch?.name ? `${detail.appointment.branch.name} Branch` : "Connected Care Network"}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Official Digital Medical Prescription (Rx)</p>
+                  </div>
+                </div>
+                <div className="text-left sm:text-right">
+                  <p className="text-sm font-semibold text-slate-900">Dr. {detail.doctor?.user?.fullName || "Physician"}</p>
+                  <p className="text-xs font-medium text-teal-700">{detail.doctor?.specialization?.name || "Specialist"}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                    {detail.appointment?.appointmentCode || `RX-${detail.id.slice(0, 8).toUpperCase()}`}
+                  </p>
+                </div>
+              </div>
+
+              {/* Patient Strip */}
+              <div className="grid gap-3 rounded-xl border border-slate-200/70 bg-slate-50/70 p-3.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Patient</p>
+                  <p className="mt-0.5 font-semibold text-slate-900">{detail.patient?.user?.fullName || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Patient ID</p>
+                  <p className="mt-0.5 font-mono font-medium text-slate-800">{detail.patient?.patientCode || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Sex / Blood</p>
+                  <p className="mt-0.5 font-medium text-slate-800">
+                    {[detail.patient?.gender, detail.patient?.bloodGroup].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Visit Date</p>
+                  <p className="mt-0.5 font-medium text-slate-800">{formatDate(detail.createdAt)}</p>
+                </div>
+              </div>
+
+              {/* Clinical Body */}
+              <div className="grid gap-5 md:grid-cols-[0.85fr_1.45fr]">
+                <div className="space-y-4 border-b border-slate-200 pb-4 md:border-r md:border-b-0 md:pr-5 md:pb-0">
+                  <div>
+                    <h4 className="text-[10.5px] font-semibold tracking-wider text-slate-500 uppercase">Chief Complaints</h4>
+                    <p className="mt-1 text-xs leading-relaxed whitespace-pre-line text-slate-700">{detail.symptoms || "Not recorded"}</p>
+                  </div>
+                  <div className="rounded-xl border border-teal-200/80 bg-teal-50/50 p-3">
+                    <h4 className="text-[10.5px] font-semibold tracking-wider text-teal-800 uppercase">Diagnosis</h4>
+                    <p className="mt-1 text-xs font-semibold leading-relaxed whitespace-pre-line text-slate-900">{detail.diagnosis || "Not recorded"}</p>
+                  </div>
+                  {detail.orders?.length ? (
+                    <div>
+                      <h4 className="text-[10.5px] font-semibold tracking-wider text-slate-500 uppercase">Investigations Ordered</h4>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+                        {detail.orders.flatMap((order) =>
+                          (order.items || []).map((item) => <li key={item.id}>{item.test?.name || item.test?.code}</li>)
+                        )}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col justify-between space-y-5">
+                  <div>
+                    <p className="font-serif text-3xl font-bold text-teal-800">℞</p>
+                    <div className="mt-2 min-h-[120px] rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-sm leading-relaxed whitespace-pre-line text-slate-800">
+                      {detail.notes || "No medications or clinical plan recorded."}
+                    </div>
+                    <div className="mt-4 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 text-xs text-amber-900">
+                      <p className="font-semibold">Follow-up &amp; Doctor Advice</p>
+                      <p className="mt-1 whitespace-pre-line">
+                        {detail.followUpInstructions || "Continue prescribed care and contact your branch if symptoms persist."}
+                      </p>
+                      {detail.followUpDate ? (
+                        <p className="mt-1.5 font-semibold text-teal-800">
+                          Next Follow-up: {formatDate(detail.followUpDate, { weekday: "short" })}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Signature Block */}
+                  <div className="flex flex-col items-start justify-between gap-4 border-t border-dashed border-slate-200 pt-4 sm:flex-row sm:items-end">
+                    <p className="text-[10.5px] text-slate-400">
+                      Electronic prescription verified by CarePoint Clinical Platform.
+                    </p>
+                    <div className="w-full sm:w-56 sm:text-right">
+                      <div className="border-b border-slate-300 pb-1">
+                        <span className="font-serif text-lg italic text-teal-800">
+                          Dr. {detail.doctor?.user?.fullName || "Physician"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] font-semibold text-slate-800">Authorized Digital Signature</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Real Scannable QR Code & Code 128 Barcode */}
+              <DocumentVerificationCodes
+                code={detail.appointment?.appointmentCode || `RX-${detail.id.slice(0, 8).toUpperCase()}`}
+                qrValue={`CAREPOINT|RX|${detail.appointment?.appointmentCode || detail.id}|DR:${detail.doctor?.user?.fullName || ""}|PT:${detail.patient?.patientCode || ""}`}
+                label="Digital Prescription Verification"
+              />
             </div>
           ) : (
             <div className="space-y-5">

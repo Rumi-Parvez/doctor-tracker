@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Banknote,
   CheckCircle2,
+  Download,
   FilePlus2,
   HeartPulse,
   Pencil,
@@ -21,6 +22,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth-provider";
 import { QueryState } from "@/components/feedback";
 import { StatusBadge } from "@/components/status-badge";
+import { DocumentVerificationCodes } from "@/components/document-codes";
 import {
   Avatar,
   Badge,
@@ -87,6 +89,39 @@ function emptyInvoiceForm(branchId = ""): InvoiceFormState {
     discount: "0",
     items: [{ description: "", quantity: "1", unitPrice: "" }],
   };
+}
+
+function downloadInvoiceReceipt(invoice: Invoice) {
+  const lines = [
+    "CAREPOINT HEALTHCARE & DIAGNOSTIC CENTER",
+    "Official Digital Invoice & Receipt",
+    "========================================",
+    `Invoice No : ${invoice.invoiceNumber}`,
+    `Status     : ${invoice.status}`,
+    `Issued     : ${formatDateTime(invoice.createdAt)}`,
+    `Branch     : ${invoice.branch?.name || "-"} (${invoice.branch?.code || "-"})`,
+    `Patient    : ${invoice.patient?.user?.fullName || "-"} (${invoice.patient?.patientCode || "-"})`,
+    "----------------------------------------",
+    "ITEMS:",
+    ...(invoice.items || []).map(
+      (item) => `- ${item.description} x${item.quantity} @ ${formatMoney(item.unitPrice)} = ${formatMoney(item.total ?? Number(item.quantity) * Number(item.unitPrice))}`
+    ),
+    "----------------------------------------",
+    `Subtotal   : ${formatMoney(invoice.subtotal)}`,
+    `Discount   : -${formatMoney(invoice.discount)}`,
+    `Net Total  : ${formatMoney(invoice.total)}`,
+    `Paid       : ${formatMoney(invoice.paidAmount)}`,
+    `Balance    : ${formatMoney(invoice.balance)}`,
+    "========================================",
+    "Verification: CarePoint Digital Receipt",
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${invoice.invoiceNumber}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 /* ---------------------------- Invoices workspace --------------------------- */
@@ -332,9 +367,14 @@ export function InvoicesWorkspace({
               Close
             </Button>
             {detail ? (
-              <Button variant="outline" onClick={() => window.print()}>
-                <Printer /> Print / Save PDF
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => downloadInvoiceReceipt(detail)}>
+                  <Download /> Download
+                </Button>
+                <Button variant="outline" onClick={() => window.print()}>
+                  <Printer /> Print / Save PDF
+                </Button>
+              </>
             ) : null}
             {canManage && detail && detail.status !== "CANCELLED" && detail.payments && detail.payments.length === 0 ? (
               <Button variant="soft" onClick={() => setEditInvoice(detail)}>
@@ -767,6 +807,13 @@ function InvoiceDetailBody({ invoice }: { invoice: Invoice }) {
           <p className="text-[11px] text-slate-400">Electronic Receipt · No physical stamp required</p>
         </div>
       </div>
+
+      {/* Scannable QR Code & Barcode */}
+      <DocumentVerificationCodes
+        code={invoice.invoiceNumber}
+        qrValue={`CAREPOINT|INV|${invoice.invoiceNumber}|${invoice.status}|TOTAL:${invoice.total}|PAID:${invoice.paidAmount}|BAL:${invoice.balance}`}
+        label="Digital Invoice Verification"
+      />
     </div>
   );
 }
